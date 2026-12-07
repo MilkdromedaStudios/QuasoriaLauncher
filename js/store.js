@@ -24,7 +24,16 @@
   // Every build is stored once, in builds/<id>/, with a single runtime.
   const runtimesOf = (e) => [e.rt];
   const preferredRuntime = (e) => e.rt;
-  const buildUrl = (e) => e.path;
+
+  // On GitHub Pages the builds are spread over several sites on the same github.io origin
+  // (see scripts/plan-shards.mjs): shard 0 is this site, shard n is the sibling "qb-<n>" site.
+  // Served locally, everything is in builds/.
+  const SHARDS = window.QUASORIA_SHARDS;
+  const deployed = window.QUASORIA_DEPLOYED === true && !!SHARDS;
+  function buildUrl(e) {
+    const n = deployed ? SHARDS.map[e.id] : 0;
+    return n ? `../${SHARDS.sites[n]}/${e.path}` : e.path;
+  }
 
   let _gc;
   function supportsWasmGC() {

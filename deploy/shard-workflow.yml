@@ -1,0 +1,26 @@
+# Deploys shard __SHARD__ of the Quasoria Launcher's game builds to this repo's GitHub Pages site.
+# The builds themselves are stored in __SOURCE__; this repo only holds this file.
+# Installed by scripts/setup-pages.sh. Do not edit by hand; re-run the script instead.
+name: Deploy to GitHub Pages
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "__CRON__" # weekly refresh, in case the launcher repo can't trigger us
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  pages:
+    uses: __SOURCE__/.github/workflows/pages.yml@__REF__
+    with:
+      shard: __SHARD__
+      source: __SOURCE__
+      ref: __REF__

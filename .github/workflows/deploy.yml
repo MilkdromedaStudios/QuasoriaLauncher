@@ -1,0 +1,53 @@
+# Deploys the launcher (shard 0) to this repo's GitHub Pages site on every push to main.
+# The other builds live on the qb-<n> sites; see .github/workflows/pages.yml.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# one deploy at a time; never cancel a deploy halfway
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  pages:
+    uses: ./.github/workflows/pages.yml
+    with:
+      shard: 0
+      source: ${{ github.repository }}
+      ref: ${{ github.sha }}
+
+  # Optional: right after the launcher deploys, redeploy every qb-<n> site so new builds go
+  # live at once. Needs a SHARDS_TOKEN repo secret (a token allowed to run workflows in the
+  # qb-* repos). Without it, those sites still refresh on their own weekly schedule.
+  refresh-shards:
+    needs: pages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ secrets.SHARDS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: data
+      - name: Trigger shard deploys
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "No SHARDS_TOKEN secret: the qb-* sites will refresh on their weekly schedule."
+            exit 0
+          fi
+          owner="${GITHUB_REPOSITORY%%/*}"
+          sites=$(node -e 'const w={};new Function("window",require("fs").readFileSync("data/shards.js","utf8"))(w);console.log(w.QUASORIA_SHARDS.sites.filter(Boolean).join(" "))')
+          for site in $sites; do
+            echo "-> $owner/$site"
+            gh workflow run deploy.yml -R "$owner/$site" || echo "::warning::could not trigger $owner/$site"
+          done

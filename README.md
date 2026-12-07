@@ -79,6 +79,7 @@ Quasoria is a play on *quasar*, so the whole site is set in space:
 - A detail sheet for each build showing its runtime, stored size and the archive it was kept from, plus a share link (`#b/<id>`)
 - Favorites, a "recent transmissions" rail, and a "Continue" button (stored in localStorage)
 - Self-hosted fonts (`assets/fonts/`, from @fontsource), so the site makes no outside requests
+- Deployable to GitHub Pages with GitHub Actions, split over 5 same-origin sites (see below)
 - No build step: plain HTML, CSS and JS
 
 ## Run locally
@@ -89,7 +90,43 @@ python3 -m http.server 8080
 
 Then open http://localhost:8080. Use a server rather than opening the file directly, because some builds load their `classes.js` and `assets.epk` with requests that browsers block on `file://`.
 
-> **Hosting note:** the full site is about 4.5 GB. GitHub Pages only publishes sites up to 1 GB, so host it somewhere without that cap (your own server, Cloudflare R2 + Pages, Netlify with large media, etc.). Cloning the repo also downloads every build.
+Cloning the repo downloads every build (about 4.5 GB).
+
+## Deploy to GitHub Pages (via GitHub Actions)
+
+GitHub Pages publishes **at most 1 GB per site**, even when Actions deploys it, and the builds total 4.49 GB. So the deployed launcher is split over **5 Pages sites on the same origin**:
+
+| Site | Repo | Serves |
+| --- | --- | --- |
+| `https://quasoriaclient.github.io/QuasoriaLauncher/` | this repo | the launcher + 66 builds (0.70 GB) |
+| `https://quasoriaclient.github.io/qb-1/` | `QuasoriaClient/qb-1` | 16 builds (0.94 GB) |
+| `https://quasoriaclient.github.io/qb-2/` | `QuasoriaClient/qb-2` | 27 builds (0.95 GB) |
+| `https://quasoriaclient.github.io/qb-3/` | `QuasoriaClient/qb-3` | 20 builds (0.95 GB) |
+| `https://quasoriaclient.github.io/qb-4/` | `QuasoriaClient/qb-4` | 42 builds (0.95 GB) |
+
+Because every site is under `quasoriaclient.github.io`, the browser treats them as **one origin**. Games still load from your own site, nothing is fetched from anywhere else, and saved worlds and settings are shared no matter which site a build lives on.
+
+- **The builds are stored only in this repo.** The `qb-*` repos hold nothing but a small `deploy.yml` (from `deploy/shard-workflow.yml`).
+- **`data/shards.js`** says which site serves each build. It is made by `node scripts/plan-shards.mjs`. Assignments are sticky, so a build never changes URL. New builds fill whichever site has room, and a new `qb-N` site is opened only when all are full.
+- **`.github/workflows/pages.yml`** is a reusable workflow that deploys one site. It does a partial, sparse checkout of just that site's folders, runs `scripts/assemble-site.mjs`, and publishes with `actions/deploy-pages`.
+- **`.github/workflows/deploy.yml`** deploys the launcher on every push to `main`. Each `qb-N` repo's `deploy.yml` deploys its builds weekly, or whenever you run it.
+- On the deployed launcher, `data/deploy.js` is set to `true`, so `js/store.js` links each game to `../qb-N/builds/<id>/`. Locally it stays `false`, and everything loads from `builds/`.
+
+### One-time setup
+
+1. Merge this branch into `main`. The deploy workflows run from `main`.
+2. Run, with `gh` logged in as QuasoriaClient:
+
+   ```sh
+   scripts/setup-pages.sh
+   ```
+
+   This enables Pages (source: GitHub Actions) on this repo, creates `qb-1` to `qb-4` with their workflow, enables Pages on each, and starts all 5 deploys. It is safe to re-run.
+3. Optional: add a repo secret **`SHARDS_TOKEN`**, a fine-grained token with *Actions: read and write* on the `qb-*` repos. With it, every launcher deploy also redeploys the `qb-*` sites immediately instead of waiting for their weekly run.
+
+After adding or refreshing builds, run `node scripts/plan-shards.mjs`, commit, and push. If the planner opens a new `qb-N` site, re-run `scripts/setup-pages.sh` to create it.
+
+Limits to keep in mind: each site has a 10-minute deploy timeout and a *soft* 100 GB/month bandwidth limit. GitHub can also contact you if it thinks a site is putting too much load on Pages.
 
 ---
 
