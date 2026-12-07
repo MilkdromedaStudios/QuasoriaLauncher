@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Quasoria Launcher: every Eaglercraft build in the known universe</title>
+    <meta
+      name="description"
+      content="Quasoria merges every Eaglercraft build from five community archives into one deduplicated catalog, from Pre-Classic rd-131655 to 26.3, plus clients and modpacks. Pick one and play it in your browser."
+    />
+    <meta name="theme-color" content="#05040f" />
+    <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <canvas id="cosmos" aria-hidden="true"></canvas>
+    <div class="grain" aria-hidden="true"></div>
+
+    <header class="nav">
+      <a class="brand" href="#top" aria-label="Quasoria Launcher home">
+        <img src="assets/logo.svg" alt="" width="34" height="34" />
+        <span>Quasoria<em>Launcher</em></span>
+      </a>
+      <nav class="nav-links">
+        <a href="#galaxy">Galaxy</a>
+        <a href="#sources">Sources</a>
+        <a href="https://github.com/QuasoriaClient/QuasoriaLauncher" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <button class="btn btn-ghost nav-continue" id="navContinue" hidden>
+        <span class="dot"></span><span id="navContinueLabel">Continue</span>
+      </button>
+    </header>
+
+    <main id="top">
+      <!-- Hero -->
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="pulse"></span>Signal acquired · <span id="heroCount">171</span> worlds charted</p>
+          <h1>
+            Every Eaglercraft build<br />
+            <span class="grad">in the known universe.</span>
+          </h1>
+          <p class="lede">
+            Quasoria merges five community archives into one catalog with no duplicates. It covers
+            Pre-Classic rd-131655 through 26.3, plus every client, modpack and oddity in between.
+            Pick a version and it opens right here in your browser.
+          </p>
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-lg" id="heroLaunch">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>
+              <span id="heroLaunchLabel">Launch 1.8.8</span>
+            </button>
+            <a class="btn btn-ghost btn-lg" href="#galaxy">Explore the galaxy</a>
+          </div>
+          <dl class="stats">
+            <div><dt id="statEntries">171</dt><dd>unique builds</dd></div>
+            <div><dt id="statStored">4.05 GB</dt><dd>stored on this site</dd></div>
+            <div><dt id="statSources">5</dt><dd>archives merged</dd></div>
+          </dl>
+        </div>
+
+        <div class="quasar-stage" data-quasar-anchor aria-hidden="false">
+          <div class="orbits">
+            <div class="orbit orbit-1"><button class="satellite" data-sat="0"></button></div>
+            <div class="orbit orbit-2"><button class="satellite" data-sat="1"></button></div>
+            <div class="orbit orbit-3"><button class="satellite" data-sat="2"></button></div>
+          </div>
+          <p class="stage-caption mono">QSO J1.8.8+26.3 · live</p>
+        </div>
+      </section>
+
+      <!-- Recently played -->
+      <section class="rail-wrap" id="recentWrap" hidden>
+        <div class="rail-head">
+          <h2 class="h-sm">Recent transmissions</h2>
+          <button class="link-btn" id="clearRecent">Clear</button>
+        </div>
+        <div class="rail" id="recentRail"></div>
+      </section>
+
+      <!-- Galaxy explorer -->
+      <section class="galaxy" id="galaxy">
+        <div class="section-head">
+          <div>
+            <p class="kicker mono">STAR MAP</p>
+            <h2>The Galaxy</h2>
+            <p class="muted">
+              Every era is a different kind of cosmic object. Each card is one build, stored once
+              right here on this site.
+            </p>
+          </div>
+        </div>
+
+        <div class="galaxy-layout">
+          <aside class="sectors" aria-label="Sectors">
+            <p class="mono small muted sectors-title">SECTORS</p>
+            <div id="sectorList" class="sector-list" role="tablist"></div>
+          </aside>
+
+          <div class="galaxy-main">
+            <div class="toolbar">
+              <label class="search">
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m21 21-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg>
+                <input id="search" type="search" placeholder="Search 171 builds… (e.g. beta 1.7, astra, wasm)" autocomplete="off" />
+                <kbd>/</kbd>
+              </label>
+              <div class="seg" role="radiogroup" aria-label="Runtime">
+                <button class="seg-btn active" data-rt="any" role="radio" aria-checked="true">Any</button>
+                <button class="seg-btn" data-rt="wasm" role="radio" aria-checked="false">WASM</button>
+                <button class="seg-btn" data-rt="js" role="radio" aria-checked="false">JS</button>
+              </div>
+              <label class="select">
+                <span class="sr-only">Sort</span>
+                <select id="sort">
+                  <option value="era">Sort: Timeline</option>
+                  <option value="az">Sort: A → Z</option>
+                  <option value="size">Sort: Smallest first</option>
+                </select>
+              </label>
+            </div>
+            <p class="result-line mono small muted" id="resultLine"></p>
+            <div class="grid" id="grid" aria-live="polite"></div>
+            <div class="more-wrap" id="moreWrap" hidden>
+              <button class="btn btn-ghost btn-lg" id="moreBtn">Show more</button>
+            </div>
+            <div class="empty" id="empty" hidden>
+              <div class="empty-orb"></div>
+              <p>Nothing in this region of space. Try another search.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sources -->
+      <section class="sources" id="sources">
+        <p class="kicker mono">OBSERVATORIES</p>
+        <h2>Where the signal came from</h2>
+        <p class="muted narrow">
+          These are the five archives the builds were collected from. Every build is stored once in
+          this repository under <code>builds/</code>. There are no mirrors, and nothing is downloaded
+          from anywhere else when you play.
+        </p>
+        <div class="source-grid" id="sourceGrid"></div>
+        <p class="muted small regen">
+          To refresh, run <code>node scripts/build-catalog.mjs</code>, then <code>node scripts/vendor-builds.mjs</code>. Last charted <time id="genDate"></time>.
+        </p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="brand small-brand">
+        <img src="assets/logo.svg" alt="" width="22" height="22" />
+        <span>Quasoria<em>Launcher</em></span>
+      </div>
+      <p class="muted small">
+        This is a fan-made launcher, not affiliated with Mojang or Microsoft. All builds belong to their
+        respective authors and archive maintainers.
+      </p>
+    </footer>
+
+    <!-- Detail dialog -->
+    <dialog class="sheet" id="sheet" aria-labelledby="sheetName">
+      <form method="dialog" class="sheet-inner">
+        <button class="close" value="close" aria-label="Close">✕</button>
+        <div class="sheet-art"><canvas id="sheetArt" width="640" height="300"></canvas></div>
+        <div class="sheet-body">
+          <div class="sheet-meta">
+            <span class="pill" id="sheetSector">Spiral Galaxies</span>
+            <span class="pill pill-dim mono" id="sheetFamily">Release</span>
+          </div>
+          <div class="sheet-title-row">
+            <h2 id="sheetName">1.8.8</h2>
+            <button type="button" class="fav-btn" id="sheetFav" aria-pressed="false" aria-label="Favorite">★</button>
+          </div>
+
+          <dl class="facts">
+            <div><dt class="mono small muted">RUNTIME</dt><dd><b id="sheetRuntime">JavaScript</b><small id="sheetRuntimeNote"></small></dd></div>
+            <div><dt class="mono small muted">SIZE</dt><dd><b id="sheetSize" class="mono">0 MB</b><small>Stored on this site</small></dd></div>
+            <div class="wide"><dt class="mono small muted">KEPT FROM</dt><dd><a id="sheetOrigin" target="_blank" rel="noopener"></a><small id="sheetRepo" class="mono"></small></dd></div>
+          </dl>
+
+          <div class="sheet-actions">
+            <a class="btn btn-primary btn-lg" id="sheetLaunch">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>
+              Launch
+            </a>
+            <button type="button" class="btn btn-ghost btn-lg" id="copyBtn" title="Copy share link">Share</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="data/catalog.js"></script>
+    <script src="data/shards.js"></script>
+    <script src="data/deploy.js"></script>
+    <script src="js/noise.js"></script>
+    <script src="js/thumbs.js"></script>
+    <script src="js/cosmos.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>

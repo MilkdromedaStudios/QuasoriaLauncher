@@ -1,0 +1,77 @@
+# Reusable workflow: deploys ONE Quasoria site (one shard) to GitHub Pages.
+#
+# GitHub Pages publishes at most 1 GB per site and the stored builds are ~4.5 GB, so the
+# launcher is split over several Pages sites on the same https://<owner>.github.io origin
+# (see scripts/plan-shards.mjs and data/shards.js):
+#
+#   shard 0 = this repo: the launcher + some builds   (called by .github/workflows/deploy.yml)
+#   shard n = repo qb-<n>: more builds                (called by that repo's deploy.yml,
+#                                                      installed from deploy/shard-workflow.yml)
+#
+# The builds are only ever stored in THIS repo. Each run checks out just the folders its
+# shard serves.
+name: Deploy one Pages site
+
+on:
+  workflow_call:
+    inputs:
+      shard:
+        description: Which shard to deploy. 0 is the launcher itself.
+        type: number
+        required: true
+      source:
+        description: Repo that stores the builds
+        type: string
+        required: true
+      ref:
+        description: Branch or commit of the source repo to deploy
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      SHARD: ${{ inputs.shard }}
+    steps:
+      # Partial, sparse checkout: start with only the root files + data/ + scripts/,
+      # then add exactly the build folders this shard serves (git fetches just those).
+      - name: Check out launcher data
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.source }}
+          ref: ${{ inputs.ref }}
+          filter: blob:none
+          sparse-checkout: |
+            data
+            scripts
+
+      - name: Check out this shard's builds
+        run: |
+          node scripts/assemble-site.mjs "$SHARD" --paths > "$RUNNER_TEMP/paths.txt"
+          echo "shard $SHARD: $(wc -l < "$RUNNER_TEMP/paths.txt") folders"
+          git sparse-checkout add --stdin < "$RUNNER_TEMP/paths.txt"
+
+      - name: Assemble site
+        run: node scripts/assemble-site.mjs "$SHARD" "$RUNNER_TEMP/site"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
