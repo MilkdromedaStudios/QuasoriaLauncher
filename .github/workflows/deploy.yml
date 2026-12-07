@@ -36,7 +36,7 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.SHARDS_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: data
       - name: Trigger shard deploys
