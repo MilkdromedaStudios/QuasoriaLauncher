@@ -70,7 +70,7 @@
 
   const DRAW = {
     // a rocket climbing out of a planet's atmosphere at orbital sunrise
-    aerospace(ctx, w, h, r, [A, B]) {
+    aerospace(ctx, w, h, r, [A, B], seed, at = {}) {
       const k = h / 180;                                   // drawn at 320x180, scales to any size
       const R = w * (1.05 + r() * 0.35);                   // planet radius (the limb arcs across)
       const px = w * (0.2 + r() * 0.25), py = h * (0.74 + r() * 0.06) + R;
@@ -125,7 +125,8 @@
       ctx.setLineDash([]);
       // ascent: an exhaust trail curving up from the launch site
       const x0 = w * (0.12 + r() * 0.12), y0 = onLimb(x0) + 2 * k;
-      const x1 = w * (0.52 + r() * 0.1), y1 = h * (0.24 + r() * 0.1);
+      let x1 = w * (0.52 + r() * 0.1), y1 = h * (0.24 + r() * 0.1);
+      if (at.rocket) [x1, y1] = [w * at.rocket[0], h * at.rocket[1]];
       const qx = x0 + (x1 - x0) * 0.12, qy = y1 + (y0 - y1) * 0.18;
       const pt = (t) => [(1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * qx + t * t * x1, (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * qy + t * t * y1];
       for (const [wd, al, hue, lit] of [[14, 0.08, A[0], 60], [7, 0.2, B[0], 62], [2.8, 0.6, B[0] + 20, 80], [1.1, 0.95, 50, 96]]) {
@@ -177,7 +178,7 @@
       ctx.restore();
       // a satellite on the parking orbit, catching the sun
       if (r() < 0.8) {
-        const orb = R + h * 0.42, ox = w * (0.78 + r() * 0.12);
+        const orb = R + h * 0.42, ox = at.satellite != null ? w * at.satellite : w * (0.78 + r() * 0.12);
         const oy = py - Math.sqrt(Math.max(0, orb * orb - (ox - px) * (ox - px)));
         ctx.save();
         ctx.translate(ox, oy);
@@ -196,8 +197,15 @@
       }
     },
 
-    quasar(ctx, w, h, r, [A, B]) {
-      const cx = w * (0.45 + r() * 0.15), cy = h * (0.45 + r() * 0.1), R = h * 0.42;
+    quasar(ctx, w, h, r, [A, B], seed, at = {}) {
+      let cx = w * (0.45 + r() * 0.15), cy = h * (0.45 + r() * 0.1), R = h * 0.42;
+      if (at.center) [cx, cy] = [w * at.center[0], h * at.center[1]];
+      if (at.size) R = h * at.size;
+      if (at.boost) {
+        ctx.globalCompositeOperation = "lighter";
+        glow(ctx, cx, cy, R * 2.6, `hsla(${A[0]},95%,60%,ALPHA)`, 0.3 * at.boost);
+        glow(ctx, cx, cy, R * 1.2, `hsla(${B[0]},100%,70%,ALPHA)`, 0.22 * at.boost);
+      }
       const tilt = -0.3 - r() * 0.5, squash = 0.22 + r() * 0.12;
       ctx.globalCompositeOperation = "lighter";
       // jets
@@ -469,6 +477,27 @@
 
   const cache = new Map();
 
+  /**
+   * Draw one cosmic object, with its nebula backdrop and vignette, at the canvas's size.
+   * Used for the cards, and for bigger art such as the home page face-off.
+   */
+  function scene(canvas, object, seed, baseHues, { jitter = 0, vignette = 0.55, at = {} } = {}) {
+    const w = canvas.width, h = canvas.height;
+    const ctx = canvas.getContext("2d");
+    const r = rng(seed);
+    // jitter hues per seed so two cards in the same era don't match
+    const hues = baseHues.map(([hh, s]) => [(hh + (r() - 0.5) * jitter + 360) % 360, s]);
+    backdrop(ctx, w, h, r, seed, hues[0], hues[1], object === "nebula" ? 0.5 : 0.85);
+    ctx.save();
+    DRAW[object](ctx, w, h, r, hues, seed, at);
+    ctx.restore();
+    const v = ctx.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, w * 0.7);
+    v.addColorStop(0, "rgba(0,0,0,0)");
+    v.addColorStop(1, `rgba(0,0,0,${vignette})`);
+    ctx.fillStyle = v;
+    ctx.fillRect(0, 0, w, h);
+  }
+
   /** Draw the thumbnail for an entry into the given canvas. */
   function paint(canvas, entry) {
     const w = canvas.width, h = canvas.height;
@@ -480,19 +509,7 @@
       return;
     }
     const sector = SECTORS[entry.family] || SECTORS.misc;
-    const r = rng(entry.id);
-    // jitter hues per entry so two cards in the same era don't match
-    const hues = sector.hues.map(([hh, s]) => [(hh + (r() - 0.5) * 40 + 360) % 360, s]);
-    backdrop(ctx, w, h, r, entry.id, hues[0], hues[1], sector.object === "nebula" ? 0.5 : 0.85);
-    ctx.save();
-    DRAW[sector.object](ctx, w, h, r, hues, entry.id);
-    ctx.restore();
-    // vignette
-    const v = ctx.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, w * 0.7);
-    v.addColorStop(0, "rgba(0,0,0,0)");
-    v.addColorStop(1, "rgba(0,0,0,0.55)");
-    ctx.fillStyle = v;
-    ctx.fillRect(0, 0, w, h);
+    scene(canvas, sector.object, entry.id, sector.hues, { jitter: 40 });
     const copy = document.createElement("canvas");
     copy.width = w;
     copy.height = h;
@@ -500,5 +517,5 @@
     cache.set(key, copy);
   }
 
-  window.QThumbs = { paint, SECTORS };
+  window.QThumbs = { paint, scene, SECTORS };
 })();
