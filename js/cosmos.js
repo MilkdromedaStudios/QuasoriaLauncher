@@ -6,8 +6,11 @@
  *    particles with Doppler beaming, and twin relativistic jets with travelling knots
  *  - the odd shooting star
  * Honors prefers-reduced-motion (single static frame) and pauses when hidden.
+ *
+ * This is the fallback: js/cosmos-gl.js renders the same scene in real-time 3D on the GPU,
+ * and this only runs when WebGL2 is unavailable (or the GPU context is lost).
  */
-(() => {
+window.QCosmos2D = () => {
   "use strict";
   const canvas = document.getElementById("cosmos");
   if (!canvas) return;
@@ -365,4 +368,5 @@
 
   resize();
   if (!reduce) raf = requestAnimationFrame(frame);
-})();
+};
+if (!window.QCosmosGL) window.QCosmos2D();

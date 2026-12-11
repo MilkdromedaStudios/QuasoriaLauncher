@@ -18,6 +18,7 @@
     client: { name: "Constellations", object: "constellation", hues: [[210, 90], [160, 80]], label: "Client" },
     modded: { name: "Supernovae", object: "supernova", hues: [[330, 95], [45, 100]], label: "Modded" },
     misc: { name: "Comets", object: "comet", hues: [[185, 90], [130, 70]], label: "Oddity" },
+    aerospace: { name: "Aerospace", object: "quasar", hues: [[32, 100], [330, 90]], label: "Aerospace" },
   };
 
   const hsl = (h, s, l, a = 1) => `hsla(${h},${s}%,${l}%,${a})`;
@@ -342,7 +343,26 @@
   const cache = new Map();
 
   /** Draw the thumbnail for an entry into the given canvas. */
+  // entries with their own artwork (entry.art) show it, cover-fitted
+  const arts = new Map();
+  function drawArt(canvas, img) {
+    const w = canvas.width, h = canvas.height;
+    const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+    canvas.getContext("2d").drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  }
   function paint(canvas, entry) {
+    if (entry.art) {
+      let img = arts.get(entry.art);
+      if (!img) {
+        img = new Image();
+        img.decoding = "async";
+        img.src = entry.art;
+        arts.set(entry.art, img);
+      }
+      if (img.complete && img.naturalWidth) return drawArt(canvas, img);
+      img.addEventListener("load", () => drawArt(canvas, img), { once: true });
+    }
     const w = canvas.width, h = canvas.height;
     const ctx = canvas.getContext("2d");
     const key = entry.id + ":" + w + "x" + h;

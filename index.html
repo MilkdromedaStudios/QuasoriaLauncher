@@ -23,6 +23,7 @@
         <span>Quasoria<em>Launcher</em></span>
       </a>
       <nav class="nav-links">
+        <a href="#aerospace">Aerospace</a>
         <a href="#galaxy">Galaxy</a>
         <a href="#sources">Sources</a>
         <a href="https://github.com/MilkdromedaStudios/QuasoriaLauncher" target="_blank" rel="noopener">GitHub</a>
@@ -71,6 +72,40 @@
       </section>
 
       <!-- Recently played -->
+      <!-- Aerospace: live, ray-traced 3D on the GPU (js/aerospace-gl.js); the still is the fallback -->
+      <section class="aero" id="aerospace" aria-labelledby="aeroTitle">
+        <div class="aero-stage" id="aeroStage">
+          <img class="aero-still" src="assets/aerospace/hero.jpg" width="1920" height="1080" loading="lazy" decoding="async"
+            alt="A white rocket lifting off a voxel launch pad under a black hole with a blazing accretion disk, beside a ringed ice moon" />
+          <canvas class="aero-canvas" id="aeroCanvas" aria-hidden="true"></canvas>
+          <div class="aero-shade" aria-hidden="true"></div>
+          <div class="aero-copy">
+            <p class="eyebrow"><span class="pulse"></span>Featured sector · always the latest version</p>
+            <h2 id="aeroTitle"><span class="grad-gold">Aerospace</span> Client</h2>
+            <p class="lede">
+              A space-themed client built on Eaglercraft 26.3. Placeable 3D rockets and landing pads,
+              five new worlds with their own gravity, dungeons with bosses, shader looks and a
+              command deck of client mods.
+            </p>
+            <ul class="aero-feats">
+              <li><b>5</b> new worlds</li>
+              <li><b>3D</b> rockets</li>
+              <li><b>7</b> shader looks</li>
+              <li>Based on <b>26.3</b></li>
+            </ul>
+            <div class="hero-actions">
+              <a class="btn btn-gold btn-lg" id="aeroLaunch" href="play.html?id=aerospace-client">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>
+                <span>Launch Aerospace</span>
+              </a>
+              <a class="btn btn-ghost btn-lg" href="https://github.com/MilkdromedaStudios/Aerospace-Client" target="_blank" rel="noopener">Source</a>
+            </div>
+            <p class="aero-live mono small muted">Opened live from its own site, so every update lands here instantly.</p>
+          </div>
+          <p class="aero-hud mono" id="aeroHud" aria-hidden="true"></p>
+        </div>
+      </section>
+
       <section class="rail-wrap" id="recentWrap" hidden>
         <div class="rail-head">
           <h2 class="h-sm">Recent transmissions</h2>
@@ -194,12 +229,16 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script src="data/catalog.js"></script>
+    <script src="data/linked.js"></script>
     <script src="data/shards.js"></script>
     <script src="data/deploy.js"></script>
     <script src="js/noise.js"></script>
     <script src="js/thumbs.js"></script>
+    <script src="js/gl.js"></script>
+    <script src="js/cosmos-gl.js"></script>
     <script src="js/cosmos.js"></script>
     <script src="js/store.js"></script>
     <script src="js/app.js"></script>
+    <script src="js/aerospace-gl.js"></script>
   </body>
 </html>

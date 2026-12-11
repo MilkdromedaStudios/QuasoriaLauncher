@@ -131,6 +131,38 @@ After adding or refreshing builds, run `node scripts/plan-shards.mjs`, commit, a
 
 Limits to keep in mind: each site has a 10-minute deploy timeout and a *soft* 100 GB/month bandwidth limit. GitHub can also contact you if it thinks a site is putting too much load on Pages.
 
+### Live-linked games (always the latest version)
+
+Some games are not stored in `builds/` at all. They are listed in **`data/linked.js`** (hand-edited) and opened straight from their own GitHub Pages site on the same origin, so the launcher always plays whatever that site is serving now:
+
+| Game | Opened from | Updates when |
+| --- | --- | --- |
+| Aerospace Client | `https://milkdromedastudios.github.io/Aerospace-Client/` ([repo](https://github.com/MilkdromedaStudios/Aerospace-Client)) | that repo's own *Build and deploy* workflow runs, on every push to its `main` |
+
+Because the site is on the same `milkdromedastudios.github.io` origin, saved worlds and settings are shared with the other builds. Nothing needs redeploying here when it updates. Served locally, the launcher opens the full `https://…github.io/…` URL instead. To link another game, add a source and an entry to `data/linked.js` with its `owner` and Pages `site` (repo) name. Linked games are not counted by `scripts/plan-shards.mjs`, so they take no space on any shard.
+
+### The Aerospace sector
+
+Aerospace Client has its own section on the home page (`#aerospace`) and its own **Aerospace** sector in the galaxy. Its card art and the section's still are rendered from code, not drawn or generated: `scripts/art/aerospace-hero.py` ray-traces the black hole (light bent through Schwarzschild geodesics, a Doppler-beamed accretion disk) and paints the voxel launch site, rocket, planets and smoke with numpy.
+
+```bash
+pip install numpy pillow
+python3 scripts/art/aerospace-hero.py            # writes assets/aerospace/hero.jpg + card.jpg (~3 min)
+python3 scripts/art/aerospace-hero.py --width 960 --ss 1 --out /tmp/preview   # quick preview
+```
+
+### Real-time GPU rendering
+
+On browsers with WebGL2, the home page draws two scenes live on the GPU. It asks for the high-performance GPU and renders in HDR with bloom and ACES tone mapping:
+
+| Script | What it draws |
+| --- | --- |
+| `js/gl.js` | Shared kit: HDR targets, bloom chain, adaptive resolution (holds ~60 fps by scaling render size), noise, and the GLSL black hole tracer |
+| `js/cosmos-gl.js` | The page background: a lensed quasar with jets, ray-traced each frame, inside volumetric nebulae and a three-layer starfield. The camera follows the mouse and scroll |
+| `js/aerospace-gl.js` | The Aerospace stage: a 30-second launch loop. It ray-marches a voxel cliff, an SDF rocket and gantry, volumetric smoke and flame, ringed planets and a lensed black hole |
+
+Each falls back without the GPU. `js/cosmos.js` (2D canvas) takes over the background, and the Aerospace section keeps the still render. Both scenes pause when off screen or in a hidden tab. Both show a single static frame when the visitor prefers reduced motion. The play page keeps the light 2D background, so the GPU is left to the game. Add `?aerot=12` to the home page URL to hold the launch loop at a given second, which helps when tweaking the scene.
+
 ---
 
 This is a fan-made launcher, not affiliated with Mojang or Microsoft. All builds belong to their respective authors and archive maintainers.
