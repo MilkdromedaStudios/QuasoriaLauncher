@@ -1,6 +1,11 @@
 /*
- * Quasoria cosmos, real-time on the GPU (WebGL2). Same role as js/cosmos.js, which
- * remains the fallback.
+ * Quasoria cosmos, real-time on the GPU (WebGL2). Same role as js/cosmos.js.
+ *
+ * Loading stays light: js/cosmos.js draws the 2D sky straight away. Once the page has
+ * loaded and the browser is idle, this builds the GPU scene in its own canvas (shaders
+ * compile in the background), starts it on the lightest quality rung, fades it in over
+ * the 2D sky and stops that. From there QGL.Scene climbs the quality ladder as far as
+ * this computer's GPU keeps up (see js/gl.js). If anything fails, the 2D sky stays.
  *
  *  - a quasar ray-traced in 3D every frame: the light of every pixel is integrated
  *    through the black hole's curved space, so the disk's far side arches over and
@@ -12,8 +17,8 @@
  */
 (() => {
   "use strict";
-  const canvas = document.getElementById("cosmos");
-  if (!canvas || !window.QGL) return;
+  const flat = document.getElementById("cosmos");
+  if (!flat || !window.QGL || typeof WebGL2RenderingContext === "undefined") return;
   const opts = Object.assign({ quasar: true, anchor: "hero" }, window.QUASORIA_COSMOS || {});
 
   const FRAG = `
@@ -24,6 +29,7 @@ uniform float uF;          // focal length, buffer px
 uniform float uHoleD;      // camera distance to the hole (in hole masses)
 uniform vec3 uHoleN;       // disk normal, camera space
 uniform mat3 uCam;         // camera -> sky rotation (mouse + scroll parallax)
+uniform float uPx;         // buffer px per CSS px (low on the light quality rungs)
 
 vec3 camRay(vec2 px) { return normalize(vec3((px - 0.5 * uRes) / uF, 1.0)); }
 
@@ -55,8 +61,8 @@ vec3 sky(vec3 d) {
   vec3 c = mix(vec3(0.0042, 0.0028, 0.016), vec3(0.0026, 0.002, 0.009), d.y * 0.5 + 0.5);
   // nebulae: domain-warped clouds that slowly evolve
   vec3 q = d * 2.2;
-  float w = fbm(q * 1.2 + vec3(0.0, t * 0.006, t * 0.004), 4);
-  float n = fbm(q * 2.0 + w * 1.9 + vec3(t * 0.004, 0.0, 0.0), 6);
+  float w = fbmf(q * 1.2 + vec3(0.0, t * 0.006, t * 0.004), mix(2.0, 4.0, uQ));
+  float n = fbmf(q * 2.0 + w * 1.9 + vec3(t * 0.004, 0.0, 0.0), mix(3.0, 6.0, uQ));
   float hue = fbm(q * 1.4 + 11.0, 3);
   float dens = pow(smoothstep(0.34, 0.86, n), 1.5);
   vec3 violet = mix(vec3(0.11, 0.035, 0.26), vec3(0.26, 0.08, 0.30), hue);
@@ -69,15 +75,17 @@ vec3 sky(vec3 d) {
   // bright rims where the cloud is densest
   c += pow(smoothstep(0.62, 0.92, n), 3.0) * (vec3(0.55, 0.32, 0.9) * m1 + vec3(0.25, 0.8, 0.95) * m2 * 0.6) * 0.35;
   // dark dust lanes cut across them
-  float dust = ridged(q * 3.0 + 5.0, 4);
+  float dust = ridgedf(q * 3.0 + 5.0, mix(2.0, 4.0, uQ));
   c *= 1.0 - 0.75 * smoothstep(0.62, 0.92, dust) * clamp(m1 + m3 + m2 * 0.6, 0.0, 1.0);
   // a faint Milky Way
   float lat = asin(clamp(dot(d, normalize(vec3(0.35, 0.86, -0.38))), -1.0, 1.0));
-  c += exp(-lat * lat / 0.03) * (0.4 + 0.9 * fbm(d * 7.0, 4)) * vec3(0.022, 0.019, 0.026);
-  // stars
-  c += starLayer(d, 40.0, 0.10, 1.0) * 0.9;
-  c += starLayer(d, 110.0, 0.09, 2.0) * 0.5;
-  c += starLayer(d, 260.0, 0.08, 3.0) * 0.28;
+  c += exp(-lat * lat / 0.03) * (0.4 + 0.9 * fbmf(d * 7.0, mix(2.0, 4.0, uQ))) * vec3(0.022, 0.019, 0.026);
+  // stars (the faintest layer joins in as quality rises). At low resolution a star spans
+  // several screen pixels, so it is dimmed to keep it reading as a point
+  float sd = clamp(uPx, 0.3, 1.0);
+  c += starLayer(d, 40.0, 0.10, 1.0) * 0.9 * sd;
+  c += starLayer(d, 110.0, 0.09, 2.0) * 0.5 * sd;
+  if (uQ > 0.3) c += starLayer(d, 260.0, 0.08, 3.0) * 0.28 * smoothstep(0.3, 0.6, uQ);
   return c;
 }
 
@@ -125,25 +133,6 @@ void main() {
 }
 `;
 
-  let scene;
-  try {
-    scene = new QGL.Scene({
-      canvas,
-      hole: true,
-      fragment: FRAG,
-      watch: null,
-      maxScale: 1.5,
-      startScale: 0.8,
-      post: { exposure: 1.0, bloom: 0.55, vignette: 0.25 },
-      uniforms,
-      onFail: fallback,
-    });
-  } catch (e) {
-    console.warn("[quasoria] GPU cosmos unavailable, using 2D:", e.message);
-    return fallback();
-  }
-  window.QCosmosGL = scene;
-
   let mouseX = 0, mouseY = 0, mx = 0, my = 0;
   window.addEventListener("pointermove", (e) => {
     mouseX = e.clientX / window.innerWidth - 0.5;
@@ -155,6 +144,7 @@ void main() {
     mx += (mouseX - mx) * 0.05;
     my += (mouseY - my) * 0.05;
     const k = s.w / s.cssW;
+    set("uPx", k);
     const F = s.h / (2 * Math.tan((58 * Math.PI) / 360));
     set("uF", F);
     set("uDiskIn", 3.4);
@@ -188,19 +178,96 @@ void main() {
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const norm = (a) => mul(a, 1 / Math.hypot(a[0], a[1], a[2]));
 
-  // if the GPU goes away, swap in a fresh canvas and run the 2D version
-  function fallback() {
-    const fresh = canvas.cloneNode(false);
-    canvas.replaceWith(fresh);
+  // the GPU scene gets its own canvas, faded in over the 2D one
+  const canvas = document.createElement("canvas");
+  canvas.id = "cosmosGL";
+  canvas.setAttribute("aria-hidden", "true");
+  flat.after(canvas);
+  let scene = null;
+
+  // if the GPU goes away, bring the 2D sky back
+  function fallback(err) {
+    if (err) console.warn("[quasoria] GPU cosmos unavailable, keeping 2D:", err.message);
+    scene?.stop();
     window.QCosmosGL = null;
-    window.QCosmos2D?.();
+    canvas.remove();
+    if (flat.hidden) {
+      flat.hidden = false;
+      window.QCosmos2DRun = window.QCosmos2D?.();
+    }
+    document.documentElement.classList.remove("gpu-cosmos");
   }
 
-  try {
-    scene.start();
-  } catch (e) {
-    console.warn("[quasoria] GPU cosmos failed, using 2D:", e.message);
-    return fallback();
+  async function boot() {
+    try {
+      scene = await QGL.Scene.load({
+        canvas,
+        hole: true,
+        fragment: FRAG,
+        watch: null,
+        maxScale: 1.5,
+        post: { exposure: 1.0, bloom: 0.55, vignette: 0.25 },
+        uniforms,
+        onFail: fallback,
+        onSlow: () => {
+          gpuTip(true);
+          fallback(new Error("too slow on this GPU"));
+        },
+      });
+      scene.start();
+    } catch (e) {
+      return fallback(e);
+    }
+    window.QCosmosGL = scene;
+    document.documentElement.classList.add("gpu-cosmos");
+    // ?cosmosq=N holds quality rung N (0..8), for testing
+    const pin = new URLSearchParams(location.search).get("cosmosq");
+    if (pin != null) scene.pin(+pin);
+    setTimeout(() => gpuTip(false), 8000);
+    // fade in once a frame is on screen, then stop the 2D sky underneath
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      canvas.classList.add("on");
+      setTimeout(() => {
+        if (!window.QCosmosGL) return;
+        window.QCosmos2DRun?.stop();
+        flat.hidden = true;
+      }, scene.reduce ? 0 : 1300);
+    }));
   }
-  document.documentElement.classList.add("gpu-cosmos");
+
+  // Browsers pick the GPU, not pages: powerPreference "high-performance" is only a hint,
+  // and on Windows the system decides. If the sky is stuck on integrated or software
+  // graphics below full quality, say how to switch (once; dismissing is remembered).
+  function gpuTip(slow) {
+    const KEY = "quasoria.gpuTip";
+    if (!slow && (!window.QCosmosGL || scene.rung >= QGL.RUNGS - 1)) return;
+    if (document.querySelector(".gpu-tip")) return;
+    try { if (localStorage.getItem(KEY)) return; } catch {}
+    const name = scene.renderer() || "";
+    const soft = /SwiftShader|llvmpipe|softpipe|Basic Render/i.test(name);
+    const intel = /Intel|Iris|UHD Graphics|HD Graphics/i.test(name);
+    if (!soft && !intel) return;
+    const win = /Windows/.test(navigator.userAgent);
+    const tip = document.createElement("aside");
+    tip.className = "gpu-tip";
+    tip.setAttribute("role", "note");
+    tip.innerHTML = soft
+      ? `<b>The sky is drawn without your graphics card.</b> Turn on <i>Use graphics acceleration when available</i> in your browser's settings, then restart it.`
+      : `<b>The sky is drawn on Intel graphics.</b> ` + (win
+        ? `Got an NVIDIA or AMD card? Open Windows <i>Settings › System › Display › Graphics</i>, pick your browser, choose <i>High performance</i>, then restart the browser.`
+        : `Got a faster graphics card? Set your browser to use it in your system's graphics settings, then restart the browser.`);
+    const x = document.createElement("button");
+    x.type = "button";
+    x.setAttribute("aria-label", "Dismiss");
+    x.textContent = "×";
+    x.onclick = () => { tip.remove(); try { localStorage.setItem(KEY, "1"); } catch {} };
+    tip.append(x);
+    document.body.append(tip);
+    requestAnimationFrame(() => tip.classList.add("show"));
+  }
+
+  // start once the page has loaded and the browser has a quiet moment
+  const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 200));
+  if (document.readyState === "complete") idle(boot);
+  else window.addEventListener("load", () => idle(boot), { once: true });
 })();

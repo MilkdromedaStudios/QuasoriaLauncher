@@ -143,25 +143,24 @@ Because the site is on the same `milkdromedastudios.github.io` origin, saved wor
 
 ### The Aerospace sector
 
-Aerospace Client has its own section on the home page (`#aerospace`) and its own **Aerospace** sector in the galaxy. Its card art and the section's still are rendered from code, not drawn or generated: `scripts/art/aerospace-hero.py` ray-traces the black hole (light bent through Schwarzschild geodesics, a Doppler-beamed accretion disk) and paints the voxel launch site, rocket, planets and smoke with numpy.
+Aerospace Client has its own **Aerospace** tab in the galaxy. Its card picture is drawn in code like every other card (`js/thumbs.js`): a rocket climbing out of a planet's atmosphere at orbital sunrise, with its exhaust trail, a parking orbit and a satellite, over a seeded nebula.
 
-```bash
-pip install numpy pillow
-python3 scripts/art/aerospace-hero.py            # writes assets/aerospace/hero.jpg + card.jpg (~3 min)
-python3 scripts/art/aerospace-hero.py --width 960 --ss 1 --out /tmp/preview   # quick preview
-```
+### Real-time GPU background
 
-### Real-time GPU rendering
+On the home page the sky starts light and gets better as the computer shows it can keep up:
 
-On browsers with WebGL2, the home page draws two scenes live on the GPU. It asks for the high-performance GPU and renders in HDR with bloom and ACES tone mapping:
+1. `js/cosmos.js` draws the 2D sky straight away. It is cheap, so the page loads fast.
+2. Once the page has loaded and the browser is idle, `js/cosmos-gl.js` builds the WebGL2 version. Its shaders compile in the background (`KHR_parallel_shader_compile`), so nothing freezes. Then it fades in over the 2D sky, which stops.
+3. It starts on the lightest of 9 quality rungs: about a third of the resolution, short ray-tracing, few noise layers. About once a second, while frames keep pace (and, where the browser reports GPU time, while that leaves headroom), it climbs a rung. Detail fades in smoothly. The top rung is full resolution, a black hole ray-traced with up to 260 steps per pixel, and every nebula and star layer.
+4. If frames run late it steps back down and stays below that rung for 15 s. If even the lightest rung is too slow, it switches back to the 2D sky.
 
-| Script | What it draws |
-| --- | --- |
-| `js/gl.js` | Shared kit: HDR targets, bloom chain, adaptive resolution (holds ~60 fps by scaling render size), noise, and the GLSL black hole tracer |
-| `js/cosmos-gl.js` | The page background: a lensed quasar with jets, ray-traced each frame, inside volumetric nebulae and a three-layer starfield. The camera follows the mouse and scroll |
-| `js/aerospace-gl.js` | The Aerospace stage: a 30-second launch loop. It ray-marches a voxel cliff, an SDF rocket and gantry, volumetric smoke and flame, ringed planets and a lensed black hole |
+`js/gl.js` holds the shared parts: the quality ladder, HDR rendering with bloom and ACES tone mapping, and the Schwarzschild black hole tracer. With reduced motion, the sky is one still frame at full quality. The play page keeps the 2D sky, so the GPU is left to the game. Add `?cosmosq=0` … `?cosmosq=8` to the URL to hold one rung, for testing.
 
-Each falls back without the GPU. `js/cosmos.js` (2D canvas) takes over the background, and the Aerospace section keeps the still render. Both scenes pause when off screen or in a hidden tab. Both show a single static frame when the visitor prefers reduced motion. The play page keeps the light 2D background, so the GPU is left to the game. Add `?aerot=12` to the home page URL to hold the launch loop at a given second, which helps when tweaking the scene.
+**Which GPU is used is up to the browser and the operating system, not the page.** The page asks for the high-performance GPU, but on Windows laptops Chrome and Edge often stay on the integrated Intel chip. If the sky is drawn on Intel or software graphics and can't reach full quality, a small tip says how to switch:
+
+- **Windows:** *Settings › System › Display › Graphics*, add or pick your browser, *Options › High performance*, then fully restart the browser. The NVIDIA Control Panel does the same (*Manage 3D settings › Program settings*, pick the browser, *High-performance NVIDIA processor*).
+- **Chrome / Edge:** starting the browser with the `--force-high-performance-gpu` switch (add it to the shortcut's target) forces the discrete GPU on Windows.
+- Check which GPU is in use at `chrome://gpu` (look for `GL_RENDERER`).
 
 ---
 

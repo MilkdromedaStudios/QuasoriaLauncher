@@ -18,7 +18,7 @@
     client: { name: "Constellations", object: "constellation", hues: [[210, 90], [160, 80]], label: "Client" },
     modded: { name: "Supernovae", object: "supernova", hues: [[330, 95], [45, 100]], label: "Modded" },
     misc: { name: "Comets", object: "comet", hues: [[185, 90], [130, 70]], label: "Oddity" },
-    aerospace: { name: "Aerospace", object: "quasar", hues: [[32, 100], [330, 90]], label: "Aerospace" },
+    aerospace: { name: "Aerospace", object: "aerospace", hues: [[268, 85], [30, 100]], label: "Aerospace" },
   };
 
   const hsl = (h, s, l, a = 1) => `hsla(${h},${s}%,${l}%,${a})`;
@@ -69,6 +69,133 @@
   }
 
   const DRAW = {
+    // a rocket climbing out of a planet's atmosphere at orbital sunrise
+    aerospace(ctx, w, h, r, [A, B]) {
+      const k = h / 180;                                   // drawn at 320x180, scales to any size
+      const R = w * (1.05 + r() * 0.35);                   // planet radius (the limb arcs across)
+      const px = w * (0.2 + r() * 0.25), py = h * (0.74 + r() * 0.06) + R;
+      const atmo = 190 + r() * 25;                         // atmosphere hue: cyan-blue
+      const onLimb = (x) => py - Math.sqrt(Math.max(0, R * R - (x - px) * (x - px)));
+      // planet body, a cold night side lit at the rim
+      const body = ctx.createRadialGradient(px, py, R * 0.88, px, py, R);
+      body.addColorStop(0, "#020207");
+      body.addColorStop(0.85, hsl(atmo + 15, 55, 7));
+      body.addColorStop(1, hsl(atmo, 70, 18));
+      ctx.fillStyle = body;
+      ctx.beginPath();
+      ctx.arc(px, py, R, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalCompositeOperation = "lighter";
+      // city lights on the night side, in clusters near the limb
+      for (let c = 0; c < 7; c++) {
+        const cx = r() * w, depth = 3 + r() * 26 * k;
+        for (let i = 0; i < 14; i++) {
+          const x = cx + (r() - 0.5) * 34 * k, y = onLimb(x) + depth + (r() - 0.5) * 8 * k;
+          if (y > h) continue;
+          ctx.fillStyle = hsl(B[0] + 10, 100, 70, 0.25 + r() * 0.5);
+          ctx.fillRect(x, y, 0.9 * k, 0.9 * k);
+        }
+      }
+      // atmosphere: layered glow along the limb
+      for (let i = 0; i < 6; i++) {
+        ctx.strokeStyle = hsl(atmo, 100, 62 + i * 4, [0.05, 0.08, 0.12, 0.2, 0.35, 0.8][i]);
+        ctx.lineWidth = [16, 10, 6, 3.5, 2, 0.8][i] * k;
+        ctx.beginPath();
+        ctx.arc(px, py, R + [4, 2.5, 1.5, 0.8, 0.4, 0][i] * k, Math.PI * 1.02, Math.PI * 1.98);
+        ctx.stroke();
+      }
+      // the sun rising over the limb, with a lens streak
+      const sx = w * (0.72 + r() * 0.16), sy = onLimb(sx) - 1.5 * k;
+      glow(ctx, sx, sy, h * 0.75, `hsla(${B[0]},100%,60%,ALPHA)`, 0.32);
+      glow(ctx, sx, sy, h * 0.22, `hsla(${B[0] + 15},100%,75%,ALPHA)`, 0.8);
+      glow(ctx, sx, sy, h * 0.06, "rgba(255,255,250,ALPHA)", 1);
+      const streak = ctx.createLinearGradient(sx - w * 0.5, 0, sx + w * 0.5, 0);
+      streak.addColorStop(0, "rgba(255,220,180,0)");
+      streak.addColorStop(0.5, "rgba(255,240,220,0.75)");
+      streak.addColorStop(1, "rgba(255,220,180,0)");
+      ctx.fillStyle = streak;
+      ctx.fillRect(sx - w * 0.5, sy - 0.6 * k, w, 1.2 * k);
+      // a parking orbit, dashed
+      ctx.strokeStyle = "rgba(220,230,255,0.16)";
+      ctx.lineWidth = 0.8 * k;
+      ctx.setLineDash([3 * k, 5 * k]);
+      ctx.beginPath();
+      ctx.arc(px, py, R + h * 0.42, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // ascent: an exhaust trail curving up from the launch site
+      const x0 = w * (0.12 + r() * 0.12), y0 = onLimb(x0) + 2 * k;
+      const x1 = w * (0.52 + r() * 0.1), y1 = h * (0.24 + r() * 0.1);
+      const qx = x0 + (x1 - x0) * 0.12, qy = y1 + (y0 - y1) * 0.18;
+      const pt = (t) => [(1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * qx + t * t * x1, (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * qy + t * t * y1];
+      for (const [wd, al, hue, lit] of [[14, 0.08, A[0], 60], [7, 0.2, B[0], 62], [2.8, 0.6, B[0] + 20, 80], [1.1, 0.95, 50, 96]]) {
+        for (let i = 0; i < 40; i++) {
+          const t0 = i / 40, t1 = (i + 1) / 40;
+          const [ax, ay] = pt(t0), [bx, by] = pt(t1);
+          ctx.strokeStyle = hsl(hue, 100, lit, al * Math.pow(t1, 1.1));
+          ctx.lineWidth = wd * k * (0.35 + 0.65 * (1 - t1 * 0.6));
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(bx, by);
+          ctx.stroke();
+        }
+      }
+      // exhaust plume and engine glow behind the rocket
+      const [tx, ty] = pt(0.97);
+      const ang = Math.atan2(y1 - ty, x1 - tx);
+      glow(ctx, x1, y1, 40 * k, `hsla(${B[0]},100%,62%,ALPHA)`, 0.75);
+      glow(ctx, x1 - Math.cos(ang) * 6 * k, y1 - Math.sin(ang) * 6 * k, 13 * k, "rgba(255,250,235,ALPHA)", 1);
+      // the rocket, nose along the trajectory
+      ctx.globalCompositeOperation = "source-over";
+      ctx.save();
+      ctx.translate(x1, y1);
+      ctx.rotate(ang);
+      ctx.scale(k * 1.6, k * 1.6);
+      const hull = ctx.createLinearGradient(0, -3, 0, 3);
+      hull.addColorStop(0, "#ffffff");
+      hull.addColorStop(0.55, "#c9c4d6");
+      hull.addColorStop(1, "#5d5870");
+      ctx.fillStyle = hsl(B[0] - 20, 85, 50);                        // fins
+      ctx.beginPath();
+      ctx.moveTo(1, -2.6); ctx.lineTo(-3, -6); ctx.lineTo(-2, -2.6);
+      ctx.moveTo(1, 2.6); ctx.lineTo(-3, 6); ctx.lineTo(-2, 2.6);
+      ctx.fill();
+      ctx.fillStyle = hull;                                          // body
+      ctx.fillRect(-1.5, -2.6, 13, 5.2);
+      ctx.fillStyle = hsl(B[0] - 25, 90, 52);                        // nose cone
+      ctx.beginPath();
+      ctx.moveTo(11.5, -2.6);
+      ctx.quadraticCurveTo(17.5, -1.4, 19, 0);
+      ctx.quadraticCurveTo(17.5, 1.4, 11.5, 2.6);
+      ctx.fill();
+      ctx.fillStyle = "#2a2638";                                     // engine bell
+      ctx.fillRect(-3, -1.8, 1.6, 3.6);
+      ctx.fillStyle = hsl(atmo, 100, 70);                            // porthole
+      ctx.beginPath();
+      ctx.arc(7.5, 0, 1.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      // a satellite on the parking orbit, catching the sun
+      if (r() < 0.8) {
+        const orb = R + h * 0.42, ox = w * (0.78 + r() * 0.12);
+        const oy = py - Math.sqrt(Math.max(0, orb * orb - (ox - px) * (ox - px)));
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.rotate(r() * 0.8 - 0.4);
+        ctx.scale(k * 1.3, k * 1.3);
+        ctx.fillStyle = hsl(atmo + 20, 70, 38);
+        ctx.fillRect(-9, -1.6, 6, 3.2);
+        ctx.fillRect(3, -1.6, 6, 3.2);
+        ctx.fillStyle = "rgba(255,255,255,0.25)";
+        for (const x of [-7, -5, 5, 7]) ctx.fillRect(x, -1.6, 0.4, 3.2);
+        ctx.fillStyle = "#e9e4f2";
+        ctx.fillRect(-2.6, -2.2, 5.2, 4.4);
+        ctx.restore();
+        ctx.globalCompositeOperation = "lighter";
+        glow(ctx, ox + 2 * k, oy - 1 * k, 7 * k, "rgba(255,240,220,ALPHA)", 0.8);
+      }
+    },
+
     quasar(ctx, w, h, r, [A, B]) {
       const cx = w * (0.45 + r() * 0.15), cy = h * (0.45 + r() * 0.1), R = h * 0.42;
       const tilt = -0.3 - r() * 0.5, squash = 0.22 + r() * 0.12;
@@ -343,26 +470,7 @@
   const cache = new Map();
 
   /** Draw the thumbnail for an entry into the given canvas. */
-  // entries with their own artwork (entry.art) show it, cover-fitted
-  const arts = new Map();
-  function drawArt(canvas, img) {
-    const w = canvas.width, h = canvas.height;
-    const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-    const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
-    canvas.getContext("2d").drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
-  }
   function paint(canvas, entry) {
-    if (entry.art) {
-      let img = arts.get(entry.art);
-      if (!img) {
-        img = new Image();
-        img.decoding = "async";
-        img.src = entry.art;
-        arts.set(entry.art, img);
-      }
-      if (img.complete && img.naturalWidth) return drawArt(canvas, img);
-      img.addEventListener("load", () => drawArt(canvas, img), { once: true });
-    }
     const w = canvas.width, h = canvas.height;
     const ctx = canvas.getContext("2d");
     const key = entry.id + ":" + w + "x" + h;
