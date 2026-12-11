@@ -141,7 +141,7 @@
         <p class="card-sub">${esc(subtitle(e))}</p>
         <div class="card-foot">
           <span class="rts"><span class="rt rt-${e.rt}">${e.rt.toUpperCase()}</span></span>
-          <span class="sz mono" title="Stored in this site">${S.fmtBytes(e.size)}</span>
+          <span class="sz mono" title="${e.site ? "Always the latest version, from its own site" : "Stored in this site"}">${e.site ? "LIVE" : S.fmtBytes(e.size)}</span>
         </div>
       </div>
       <button class="card-play" aria-label="Launch ${esc(e.title)}">
@@ -349,8 +349,8 @@
             <b>${esc(s.name)}</b>
             <small class="mono">${esc(s.repo)}</small>
             <span class="source-stats">
-              <span><i class="mono">${c.stored}</i> builds kept</span>
-              <span class="tag-kind page">${S.fmtBytes(c.bytes) || "0 MB"}</span>
+              <span><i class="mono">${c.stored}</i> ${s.live ? "linked live" : "builds kept"}</span>
+              <span class="tag-kind page">${s.live ? "latest" : S.fmtBytes(c.bytes) || "0 MB"}</span>
             </span>
           </span>`;
         return a;

@@ -131,6 +131,16 @@ After adding or refreshing builds, run `node scripts/plan-shards.mjs`, commit, a
 
 Limits to keep in mind: each site has a 10-minute deploy timeout and a *soft* 100 GB/month bandwidth limit. GitHub can also contact you if it thinks a site is putting too much load on Pages.
 
+### Live-linked games (always the latest version)
+
+Some games are not stored in `builds/` at all. They are listed in **`data/linked.js`** (hand-edited) and opened straight from their own GitHub Pages site on the same origin, so the launcher always plays whatever that site is serving now:
+
+| Game | Opened from | Updates when |
+| --- | --- | --- |
+| Aerospace Client | `https://milkdromedastudios.github.io/Aerospace-Client/` ([repo](https://github.com/MilkdromedaStudios/Aerospace-Client)) | that repo's own *Build and deploy* workflow runs, on every push to its `main` |
+
+Because the site is on the same `milkdromedastudios.github.io` origin, saved worlds and settings are shared with the other builds. Nothing needs redeploying here when it updates. Served locally, the launcher opens the full `https://…github.io/…` URL instead. To link another game, add a source and an entry to `data/linked.js` with its `owner` and Pages `site` (repo) name. Linked games are not counted by `scripts/plan-shards.mjs`, so they take no space on any shard.
+
 ---
 
 This is a fan-made launcher, not affiliated with Mojang or Microsoft. All builds belong to their respective authors and archive maintainers.

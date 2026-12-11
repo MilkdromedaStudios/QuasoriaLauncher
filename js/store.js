@@ -2,6 +2,11 @@
 (() => {
   "use strict";
   const CAT = window.QUASORIA_CATALOG || { entries: [], sources: [] };
+  // games opened live from their own Pages site instead of a stored copy (data/linked.js)
+  const LINKED = window.QUASORIA_LINKED || { entries: [], sources: [] };
+  const stored = new Set(CAT.entries.map((e) => e.id));
+  CAT.sources = [...CAT.sources, ...LINKED.sources];
+  CAT.entries = [...LINKED.entries.filter((e) => !stored.has(e.id)), ...CAT.entries];
   const byId = new Map(CAT.entries.map((e) => [e.id, e]));
   const sourceById = new Map(CAT.sources.map((s) => [s.id, s]));
 
@@ -31,6 +36,8 @@
   const SHARDS = window.QUASORIA_SHARDS;
   const deployed = window.QUASORIA_DEPLOYED === true && !!SHARDS;
   function buildUrl(e) {
+    // linked games: the sibling Pages site (same origin) when deployed, its full URL locally
+    if (e.site) return window.QUASORIA_DEPLOYED === true ? `../${e.site}/` : `https://${e.owner}.github.io/${e.site}/`;
     const n = deployed ? SHARDS.map[e.id] : 0;
     return n ? `../${SHARDS.sites[n]}/${e.path}` : e.path;
   }

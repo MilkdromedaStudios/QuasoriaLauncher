@@ -78,10 +78,10 @@
   async function boot() {
     frame.removeAttribute("src");
     S.pushRecent(entry.id);
-    setLoader("Igniting core…", `Loading ${entry.title} from this site`);
+    setLoader("Igniting core…", entry.site ? `Loading the latest ${entry.title}` : `Loading ${entry.title} from this site`);
     $("#lProg").hidden = false;
     $("#lProg").classList.add("indeterminate");
-    $("#lStats").textContent = `${S.fmtBytes(entry.size)} · ${entry.rt === "wasm" ? "WebAssembly" : "JavaScript"} · kept from ${src?.name || entry.from}`;
+    $("#lStats").textContent = `${S.fmtBytes(entry.size)} · ${entry.rt === "wasm" ? "WebAssembly" : "JavaScript"} · ${entry.site ? "live from" : "kept from"} ${src?.name || entry.from}`;
 
     if (entry.rt === "wasm" && !S.wasmReady()) {
       $("#lMsg").textContent = "Heads up: this WebAssembly build needs Chrome or Edge 137+ (WASM-GC and JSPI). Trying anyway…";
@@ -95,7 +95,12 @@
     } catch (err) {
       // file:// pages can't HEAD; let the iframe try anyway
       if (location.protocol !== "file:") {
-        showError("Signal lost", `This build's files are missing from builds/${entry.id}/ (${err.message}).`);
+        showError(
+          "Signal lost",
+          entry.site
+            ? `Couldn't reach ${entry.title}'s site at ${url} (${err.message}). Is its GitHub Pages site deployed?`
+            : `This build's files are missing from builds/${entry.id}/ (${err.message}).`,
+        );
         return;
       }
     }
