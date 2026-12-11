@@ -98,13 +98,13 @@ GitHub Pages publishes **at most 1 GB per site**, even when Actions deploys it, 
 
 | Site | Repo | Serves |
 | --- | --- | --- |
-| `https://quasoriaclient.github.io/QuasoriaLauncher/` | this repo | the launcher + 66 builds (0.70 GB) |
-| `https://quasoriaclient.github.io/qb-1/` | `QuasoriaClient/qb-1` | 16 builds (0.94 GB) |
-| `https://quasoriaclient.github.io/qb-2/` | `QuasoriaClient/qb-2` | 27 builds (0.95 GB) |
-| `https://quasoriaclient.github.io/qb-3/` | `QuasoriaClient/qb-3` | 20 builds (0.95 GB) |
-| `https://quasoriaclient.github.io/qb-4/` | `QuasoriaClient/qb-4` | 42 builds (0.95 GB) |
+| `https://milkdromedastudios.github.io/QuasoriaLauncher/` | this repo | the launcher + 66 builds (0.70 GB) |
+| `https://milkdromedastudios.github.io/qb-1/` | `MilkdromedaStudios/qb-1` | 16 builds (0.94 GB) |
+| `https://milkdromedastudios.github.io/qb-2/` | `MilkdromedaStudios/qb-2` | 27 builds (0.95 GB) |
+| `https://milkdromedastudios.github.io/qb-3/` | `MilkdromedaStudios/qb-3` | 20 builds (0.95 GB) |
+| `https://milkdromedastudios.github.io/qb-4/` | `MilkdromedaStudios/qb-4` | 42 builds (0.95 GB) |
 
-Because every site is under `quasoriaclient.github.io`, the browser treats them as **one origin**. Games still load from your own site, nothing is fetched from anywhere else, and saved worlds and settings are shared no matter which site a build lives on.
+Because every site is under `milkdromedastudios.github.io`, the browser treats them as **one origin**. Games still load from your own site, nothing is fetched from anywhere else, and saved worlds and settings are shared no matter which site a build lives on.
 
 - **The builds are stored only in this repo.** The `qb-*` repos hold nothing but a small `deploy.yml` (from `deploy/shard-workflow.yml`).
 - **`data/shards.js`** says which site serves each build. It is made by `node scripts/plan-shards.mjs`. Assignments are sticky, so a build never changes URL. New builds fill whichever site has room, and a new `qb-N` site is opened only when all are full.
@@ -115,14 +115,17 @@ Because every site is under `quasoriaclient.github.io`, the browser treats them 
 ### One-time setup
 
 1. Merge this branch into `main`. The deploy workflows run from `main`.
-2. Run, with `gh` logged in as QuasoriaClient:
+2. **Enable Actions.** This repo is a fork, and GitHub leaves workflows off on forks until you turn them on: open the repo's **Actions** tab and click *I understand my workflows, go ahead and enable them*.
+3. Run, from a clone of this repo, with `gh` logged in as an account that can create repos in MilkdromedaStudios:
 
    ```sh
    scripts/setup-pages.sh
    ```
 
-   This enables Pages (source: GitHub Actions) on this repo, creates `qb-1` to `qb-4` with their workflow, enables Pages on each, and starts all 5 deploys. It is safe to re-run.
-3. Optional: add a repo secret **`SHARDS_TOKEN`**, a fine-grained token with *Actions: read and write* on the `qb-*` repos. With it, every launcher deploy also redeploys the `qb-*` sites immediately instead of waiting for their weekly run.
+   This enables Pages (source: GitHub Actions) on this repo, creates `qb-1` to `qb-4` with their workflow, enables Pages on each, and starts all 5 deploys. It is safe to re-run. It works out the repo from `git remote origin`; set `SOURCE=<owner>/<repo>` to override.
+
+   If you only want the launcher itself first, set **Settings → Pages → Source** to **GitHub Actions** and run the *Deploy to GitHub Pages* workflow. The builds served by the `qb-*` sites won't load until those sites exist.
+4. Optional: add a repo secret **`SHARDS_TOKEN`**, a fine-grained token with *Actions: read and write* on the `qb-*` repos. With it, every launcher deploy also redeploys the `qb-*` sites immediately instead of waiting for their weekly run.
 
 After adding or refreshing builds, run `node scripts/plan-shards.mjs`, commit, and push. If the planner opens a new `qb-N` site, re-run `scripts/setup-pages.sh` to create it.
 

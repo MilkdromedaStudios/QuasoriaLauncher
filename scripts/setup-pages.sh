@@ -10,12 +10,17 @@
 # The workflows (.github/workflows/) must already be on the branch given by REF
 # (default: main), so merge it first.
 #
-#   scripts/setup-pages.sh
+#   scripts/setup-pages.sh                                # owner/repo taken from `git remote origin`
 #   SOURCE=me/QuasoriaLauncher REF=main scripts/setup-pages.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-SOURCE=${SOURCE:-QuasoriaClient/QuasoriaLauncher}
+# default: the GitHub repo this checkout was cloned from (e.g. MilkdromedaStudios/QuasoriaLauncher)
+SOURCE=${SOURCE:-$(git remote get-url origin 2>/dev/null | sed -nE 's#^.*github\.com[:/]([^/]+/[^/]+)/?$#\1#p' | sed 's#\.git$##')}
+if [[ "$SOURCE" != */* ]]; then
+  echo "error: couldn't work out the GitHub repo from git remote origin; run SOURCE=<owner>/<repo> $0" >&2
+  exit 1
+fi
 REF=${REF:-main}
 OWNER=${SOURCE%%/*}
 HOST="$(echo "$OWNER" | tr '[:upper:]' '[:lower:]').github.io"
