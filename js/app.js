@@ -12,6 +12,7 @@
   const SECTOR_TABS = [
     { id: "all", name: "Entire galaxy", sub: "All builds", families: null },
     { id: "favs", name: "Favorites", sub: "Starred", families: null },
+    { id: "aerospace", name: "Aerospace", sub: "Rockets · always the latest", families: ["aerospace"] },
     { id: "modern", name: "Quasars", sub: "Modern · 26.x", families: ["modern"] },
     { id: "release", name: "Spiral Galaxies", sub: "Release 1.0 – 1.21", families: ["release"] },
     { id: "beta", name: "Binary Stars", sub: "Beta", families: ["beta"] },
@@ -26,6 +27,7 @@
   const SECTOR_DOT = {
     all: "linear-gradient(135deg,#5ee7ff,#a274ff,#ff7ad9)",
     favs: "#ffd36b",
+    aerospace: "linear-gradient(135deg,#ffd27a,#ff9d3d,#ff5fa8)",
     modern: "#a274ff",
     release: "#6aa8ff",
     beta: "#5ee7ff",
@@ -119,7 +121,7 @@
   function subtitle(e) {
     const sec = SECTORS[e.family];
     if (e.family === "release" || e.family === "modern") return `${sec.label} ${e.version}`;
-    if (e.family === "client" || e.family === "modded" || e.family === "misc") return e.version ? `${sec.label} · based on ${e.version}` : sec.label;
+    if (e.family === "client" || e.family === "modded" || e.family === "misc" || e.family === "aerospace") return e.version ? `${sec.label} · based on ${e.version}` : sec.label;
     return sec.label;
   }
 
@@ -166,8 +168,12 @@
     $("#grid").replaceChildren(...list.slice(0, shown).map(card));
     updateMore();
     $("#empty").hidden = list.length > 0;
-    const total = list.reduce((n, e) => n + e.size, 0);
-    $("#resultLine").textContent = `${list.length} build${list.length === 1 ? "" : "s"} · ${S.fmtBytes(total)} stored`;
+    const kept = list.filter((e) => !e.site), live = list.length - kept.length;
+    const total = kept.reduce((n, e) => n + e.size, 0);
+    const parts = [`${list.length} build${list.length === 1 ? "" : "s"}`];
+    if (kept.length) parts.push(`${S.fmtBytes(total)} stored`);
+    if (live) parts.push(`${live} linked live`);
+    $("#resultLine").textContent = parts.join(" · ");
   }
 
   function updateMore() {

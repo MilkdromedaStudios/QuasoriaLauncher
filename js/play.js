@@ -1,8 +1,8 @@
 /*
  * Player: boots one build in an iframe.
- * Every build is stored on this site in builds/<id>/, so the game loads from the same
- * origin as the launcher. Nothing is fetched from other hosts, and worlds and settings
- * are saved in this site's storage.
+ * Stored builds live on this site in builds/<id>/, so they load from the launcher's own
+ * origin and keep worlds and settings in this site's storage. Live-linked games
+ * (data/linked.js) load from their own GitHub Pages site, so they are always the latest.
  */
 (() => {
   "use strict";

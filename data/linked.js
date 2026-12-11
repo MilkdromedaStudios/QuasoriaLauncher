@@ -15,13 +15,14 @@ window.QUASORIA_LINKED = {
     {
       id: "aerospace-client",
       title: "Aerospace Client",
-      family: "client",
+      family: "aerospace",
       version: "26.3",
       rt: "wasm",
       size: 82549199,
       from: "aerospace",
       owner: "milkdromedastudios",
       site: "Aerospace-Client",
+      art: "assets/aerospace/card.jpg",
     },
   ],
 };
