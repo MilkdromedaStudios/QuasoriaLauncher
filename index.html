@@ -23,6 +23,7 @@
         <span>Quasoria<em>Launcher</em></span>
       </a>
       <nav class="nav-links">
+        <a href="#war">The War</a>
         <a href="#galaxy">Galaxy</a>
         <a href="#sources">Sources</a>
         <a href="https://github.com/MilkdromedaStudios/QuasoriaLauncher" target="_blank" rel="noopener">GitHub</a>
@@ -67,6 +68,73 @@
             <div class="orbit orbit-3"><button class="satellite" data-sat="2"></button></div>
           </div>
           <p class="stage-caption mono">QSO J1.8.8+26.3 · live</p>
+        </div>
+      </section>
+
+      <!-- The Client War: Aerospace (a fork) vs Quasoria Client (the original 26.3 it came
+           from). Neutral ground: both sides get the same space, words and buttons, listed
+           alphabetically. Art is painted by js/war.js -->
+      <section class="war" id="war" aria-labelledby="warTitle">
+        <div class="war-stage" id="warStage">
+          <canvas class="war-art war-art-a" id="warArtA" aria-hidden="true"></canvas>
+          <canvas class="war-art war-art-q" id="warArtQ" aria-hidden="true"></canvas>
+          <div class="war-seam" aria-hidden="true">
+            <svg class="wide" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="warSeamGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#ffc46b" /><stop offset="0.5" stop-color="#fff4e6" /><stop offset="1" stop-color="#b06cff" />
+                </linearGradient>
+              </defs>
+              <line class="g1" x1="54" y1="0" x2="46" y2="100" />
+              <line class="g2" x1="54" y1="0" x2="46" y2="100" />
+              <line class="g3" x1="54" y1="0" x2="46" y2="100" />
+              <line class="core" x1="54" y1="0" x2="46" y2="100" />
+            </svg>
+            <svg class="tall" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <line class="g1" x1="0" y1="60" x2="100" y2="52" />
+              <line class="g2" x1="0" y1="60" x2="100" y2="52" />
+              <line class="g3" x1="0" y1="60" x2="100" y2="52" />
+              <line class="core" x1="0" y1="60" x2="100" y2="52" />
+            </svg>
+            <i style="--t:.12;--d:0s"></i><i style="--t:.27;--d:-1.3s"></i><i style="--t:.41;--d:-.6s"></i>
+            <i style="--t:.58;--d:-2.1s"></i><i style="--t:.73;--d:-.9s"></i><i style="--t:.88;--d:-1.7s"></i>
+          </div>
+          <div class="war-shade" aria-hidden="true"></div>
+          <header class="war-head">
+            <p class="eyebrow"><span class="war-dot" aria-hidden="true"></span>The Client War · neutral ground</p>
+            <h2 id="warTitle"><span class="grad-gold">Aerospace</span> <span class="war-vs-word">vs</span> <span class="grad-violet">Quasoria</span></h2>
+            <p class="lede">A fork and the original it came from, both built on Eaglercraft 26.3. This launcher carries both sides and fights for neither. Play each one and pick your own.</p>
+          </header>
+          <div class="war-vs" aria-hidden="true">VS</div>
+          <div class="war-sides">
+            <article class="war-side war-side-a" aria-labelledby="warNameA">
+              <p class="war-role mono">The fork</p>
+              <h3 id="warNameA">Aerospace Client</h3>
+              <ul class="war-facts">
+                <li>Based on <b>26.3</b></li>
+                <li>Rockets &amp; <b>5</b> new worlds</li>
+                <li>Always the <b>latest</b></li>
+              </ul>
+              <div class="war-actions">
+                <a class="btn btn-gold btn-lg" href="play.html?id=aerospace-client">Launch Aerospace</a>
+                <a class="btn btn-ghost btn-lg" href="#b/aerospace-client">Details</a>
+              </div>
+            </article>
+            <article class="war-side war-side-q" aria-labelledby="warNameQ">
+              <p class="war-role mono">The original</p>
+              <h3 id="warNameQ">Quasoria Client</h3>
+              <ul class="war-facts">
+                <li>Eaglercraft <b>26.3</b></li>
+                <li>In the <b>Quasars</b> sector</li>
+                <li>Stored here · <b id="warSizeQ">68 MB</b></li>
+              </ul>
+              <div class="war-actions">
+                <a class="btn btn-primary btn-lg" href="play.html?id=modern-26.3">Launch Quasoria</a>
+                <a class="btn btn-ghost btn-lg" href="#b/modern-26.3">Details</a>
+              </div>
+            </article>
+          </div>
+          <p class="war-note mono small">Sides are listed alphabetically. Neither is favoured.</p>
         </div>
       </section>
 
@@ -204,5 +272,6 @@
     <script src="js/cosmos-gl.js"></script>
     <script src="js/store.js"></script>
     <script src="js/app.js"></script>
+    <script src="js/war.js"></script>
   </body>
 </html>

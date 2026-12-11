@@ -145,6 +145,10 @@ Because the site is on the same `milkdromedastudios.github.io` origin, saved wor
 
 Aerospace Client has its own **Aerospace** tab in the galaxy. Its card picture is drawn in code like every other card (`js/thumbs.js`): a rocket climbing out of a planet's atmosphere at orbital sunrise, with its exhaust trail, a parking orbit and a satellite, over a seeded nebula.
 
+### The Client War
+
+Below the hero, a face-off card features the war between **Aerospace Client**, a fork, and **Quasoria Client**, the original Eaglercraft 26.3 build it came from (in the Quasars sector). The launcher takes no side. Both get the same space, the same facts and buttons (Launch and Details), and their own art: a rocket from Aerospace and a quasar from Quasoria. A glowing diagonal seam runs between them, and the sides are listed alphabetically. The art is drawn by `js/war.js` with the card artist from `js/thumbs.js`. It is painted once when the card nears the screen and repainted on resize, so it costs nothing per frame.
+
 ### Real-time GPU background
 
 On the home page the sky starts light and gets better as the computer shows it can keep up:

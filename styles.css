@@ -192,6 +192,119 @@ h1 { margin: 0; font-size: clamp(2.5rem, 5.8vw, 4.6rem); line-height: 1; letter-
 .satellite:hover { border-color: var(--cyan); color: #fff; box-shadow: 0 0 26px rgba(94, 231, 255, 0.55); }
 .stage-caption { position: absolute; bottom: -6px; right: 0; margin: 0; font-size: 0.72rem; color: rgba(200, 190, 240, 0.5); letter-spacing: 0.12em; }
 
+/* ---------------------------------------------------------------- the client war */
+/* Aerospace (fork) vs Quasoria Client (original). Neutral: the sides mirror each other */
+.war { max-width: 1440px; margin: 0 auto; padding: 8px clamp(16px, 4vw, 48px) 48px; }
+.war-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  min-height: 660px;
+  padding: clamp(28px, 4vw, 52px);
+  border-radius: 28px;
+  overflow: hidden;
+  isolation: isolate;
+  background: #05040f;
+  border: 1px solid var(--line-2);
+  box-shadow: 0 40px 140px rgba(0, 0, 0, 0.65);
+}
+/* each side's art fills its half; the seam runs from 54% at the top to 46% at the bottom */
+.war-art { position: absolute; top: 0; width: 56%; height: 100%; display: block; }
+.war-art-a { left: 0; clip-path: polygon(0 0, 96.43% 0, 82.14% 100%, 0 100%); }
+.war-art-q { right: 0; clip-path: polygon(17.86% 0, 100% 0, 100% 100%, 3.57% 100%); }
+.war-seam { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.war-seam svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.war-seam .tall { display: none; }
+.war-seam line { stroke: url(#warSeamGrad); vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.war-seam .g1 { stroke-width: 34; opacity: 0.06; }
+.war-seam .g2 { stroke-width: 14; opacity: 0.16; }
+.war-seam .g3 { stroke-width: 5; opacity: 0.45; }
+.war-seam .core { stroke-width: 1.6; }
+.war-seam i {
+  position: absolute;
+  left: calc(54% - 8% * var(--t));
+  top: calc(100% * var(--t));
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff8ee;
+  box-shadow: 0 0 10px 3px rgba(255, 214, 170, 0.8), -10px 0 22px 2px rgba(255, 160, 80, 0.45), 10px 0 22px 2px rgba(162, 116, 255, 0.5);
+  transform: translate(-50%, -50%);
+  animation: warSpark 2.6s ease-in-out infinite;
+  animation-delay: var(--d);
+}
+@keyframes warSpark {
+  0%, 100% { opacity: 0.15; transform: translate(-50%, -50%) scale(0.5); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.25); }
+}
+.war-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(5, 4, 15, 0.82) 0%, rgba(5, 4, 15, 0.3) 36%, rgba(5, 4, 15, 0.12) 55%, rgba(5, 4, 15, 0.88) 100%);
+}
+.war-head, .war-sides, .war-note, .war-vs { position: relative; z-index: 2; }
+.war-head { max-width: 760px; margin: 0 auto; text-align: center; }
+.war-head .eyebrow { margin-bottom: 16px; }
+.war-dot { width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(90deg, #ffb35e 50%, #a274ff 50%); box-shadow: 0 0 10px rgba(255, 200, 160, 0.5); }
+.war-head h2 { margin: 0; font-size: clamp(2.3rem, 5vw, 4rem); line-height: 1.05; letter-spacing: -0.03em; }
+.war-vs-word { margin: 0 0.15em; font-size: 0.5em; font-weight: 500; color: var(--muted); vertical-align: 0.25em; }
+.war-head .lede { margin: 14px auto 0; max-width: 36em; font-size: 1.02rem; }
+.grad-gold { background: linear-gradient(95deg, #ffe29a 0%, #ffb35e 45%, #ff7a5c 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.grad-violet { background: linear-gradient(95deg, #ff7ad9 0%, #b9a2ff 50%, var(--cyan) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.war-vs {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fff;
+  background: radial-gradient(circle at 50% 38%, rgba(44, 34, 88, 0.96), rgba(10, 8, 25, 0.96));
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: -16px 0 44px -6px rgba(255, 170, 90, 0.6), 16px 0 44px -6px rgba(162, 116, 255, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.war-sides { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(90px, 12vw, 200px); }
+.war-side-q { text-align: right; }
+.war-side-q .war-facts, .war-side-q .war-actions { justify-content: flex-end; }
+.war-role { margin: 0 0 6px; font-size: 0.72rem; letter-spacing: 0.22em; text-transform: uppercase; }
+.war-side-a .war-role { color: #ffc46b; }
+.war-side-q .war-role { color: #c3b0ff; }
+.war-side h3 { margin: 0 0 14px; font-size: clamp(1.45rem, 2.4vw, 2rem); letter-spacing: -0.02em; }
+.war-facts { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; padding: 0; }
+.war-facts li { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(10, 8, 30, 0.6); backdrop-filter: blur(8px); font-size: 0.84rem; color: #d8d0f5; }
+.war-facts b { font-family: var(--mono); font-weight: 600; }
+.war-side-a .war-facts b { color: #ffd27a; }
+.war-side-q .war-facts b { color: #cdbaff; }
+.war-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn-gold { color: #1b0a10; background: linear-gradient(120deg, #ffd27a 0%, #ffaa55 45%, #ff7a5c 100%); background-size: 160% 100%; box-shadow: 0 10px 40px -10px rgba(255, 150, 80, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.4); }
+.btn-gold:hover { background-position: 100% 0; box-shadow: 0 14px 50px -8px rgba(255, 150, 80, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.45); }
+.war-note { margin: 0; text-align: center; color: rgba(200, 190, 240, 0.55); }
+@media (max-width: 820px) {
+  .war-stage { min-height: 0; }
+  .war-sides { grid-template-columns: 1fr; gap: 28px; }
+  .war-side-q { text-align: left; }
+  .war-side-q .war-facts, .war-side-q .war-actions { justify-content: flex-start; }
+  .war-vs { display: none; }
+  /* stacked sides: split the art top / bottom instead, seam from 60% (left) to 52% (right) */
+  .war-art { width: 100%; height: 60%; }
+  .war-art-a { top: 0; clip-path: polygon(0 0, 100% 0, 100% 86.67%, 0 100%); }
+  .war-art-q { top: auto; bottom: 0; clip-path: polygon(0 33.33%, 100% 20%, 100% 100%, 0 100%); }
+  .war-seam i { left: calc(100% * var(--t)); top: calc(60% - 8% * var(--t)); }
+  .war-seam .wide { display: none; }
+  .war-seam .tall { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { .war-seam i { animation: none; opacity: 0.7; } }
+
 /* ---------------------------------------------------------------- recent rail */
 .rail-wrap { max-width: 1280px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 48px) 20px; }
 .rail-head { display: flex; justify-content: space-between; align-items: baseline; }
