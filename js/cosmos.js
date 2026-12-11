@@ -7,8 +7,10 @@
  *  - the odd shooting star
  * Honors prefers-reduced-motion (single static frame) and pauses when hidden.
  *
- * This is the fallback: js/cosmos-gl.js renders the same scene in real-time 3D on the GPU,
- * and this only runs when WebGL2 is unavailable (or the GPU context is lost).
+ * It is drawn first because it is light. On the home page js/cosmos-gl.js then builds
+ * the same scene in real-time 3D on the GPU and, once its first frame is ready, fades
+ * it in and stops this one (QCosmos2D() returns { stop }). Without WebGL2, or if the
+ * GPU context is lost, this keeps running.
  */
 window.QCosmos2D = () => {
   "use strict";
@@ -333,11 +335,12 @@ window.QCosmos2D = () => {
     maybeMeteor(t);
     drawMeteors();
 
-    if (!reduce && !document.hidden) raf = requestAnimationFrame(frame);
+    if (!reduce && !document.hidden && !stopped) raf = requestAnimationFrame(frame);
   }
 
-  let raf = 0;
+  let raf = 0, stopped = false;
   function resize() {
+    if (stopped) return;
     DPR = Math.min(1.5, window.devicePixelRatio || 1);
     W = window.innerWidth;
     H = window.innerHeight;
@@ -353,14 +356,14 @@ window.QCosmos2D = () => {
   window.addEventListener("resize", resize);
   window.addEventListener("scroll", () => {
     scrollY = window.scrollY;
-    if (reduce) frame(0);
+    if (reduce && !stopped) frame(0);
   }, { passive: true });
   window.addEventListener("pointermove", (e) => {
     mouseX = e.clientX / W - 0.5;
     mouseY = e.clientY / H - 0.5;
   }, { passive: true });
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && !reduce) {
+    if (!document.hidden && !reduce && !stopped) {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(frame);
     }
@@ -368,5 +371,11 @@ window.QCosmos2D = () => {
 
   resize();
   if (!reduce) raf = requestAnimationFrame(frame);
+  return {
+    stop() {
+      stopped = true;
+      cancelAnimationFrame(raf);
+    },
+  };
 };
-if (!window.QCosmosGL) window.QCosmos2D();
+window.QCosmos2DRun = window.QCosmos2D();

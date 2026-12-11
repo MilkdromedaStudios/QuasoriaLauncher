@@ -2,8 +2,9 @@
  * Quasoria GPU kit: what the real-time WebGL2 scenes share.
  *
  *  - QGL.create(canvas): a WebGL2 context on the high-performance GPU, or null
- *  - QGL.Scene: HDR render target -> bloom (mip chain) -> ACES tone map, with a
- *    resolution that adapts to hold the frame rate, paused while off screen
+ *  - QGL.Scene: HDR render target -> bloom (mip chain) -> ACES tone map. Shaders compile
+ *    in the background; quality starts light and climbs as the GPU keeps up (see the
+ *    ladder below); paused while off screen
  *  - QGL.glsl: shared shader code. Noise from a 3D texture, black-body colour, and
  *    traceHole(), which ray-traces a Schwarzschild black hole with a turbulent,
  *    Doppler-beamed accretion disk by integrating every light ray through curved space.
@@ -27,6 +28,7 @@ void main() {
 precision highp float;
 precision highp sampler3D;
 uniform sampler3D uNoise;
+uniform float uQ;          // quality, 0 (light) .. 1 (full); see the ladder in Scene
 const float PI = 3.14159265359;
 
 uint pcg(uint v) {
@@ -46,6 +48,28 @@ float fbm(vec3 p, int oct) {
     if (i >= oct) break;
     s += a * noise(p); n += a;
     p = p * 2.03 + vec3(17.1, -9.3, 4.7); a *= 0.5;
+  }
+  return s / n;
+}
+// fBm with a fractional octave count: the last octave fades in, so detail grows smoothly
+float fbmf(vec3 p, float oct) {
+  float s = 0.0, a = 0.5, n = 0.0;
+  for (int i = 0; i < 8; i++) {
+    float w = clamp(oct - float(i), 0.0, 1.0);
+    if (w <= 0.0) break;
+    s += a * w * noise(p); n += a * w;
+    p = p * 2.03 + vec3(17.1, -9.3, 4.7); a *= 0.5;
+  }
+  return s / n;
+}
+float ridgedf(vec3 p, float oct) {
+  float s = 0.0, a = 0.5, n = 0.0;
+  for (int i = 0; i < 8; i++) {
+    float w = clamp(oct - float(i), 0.0, 1.0);
+    if (w <= 0.0) break;
+    float r = 1.0 - abs(2.0 * noise(p) - 1.0);
+    s += a * w * r * r; n += a * w;
+    p = p * 2.1 + vec3(3.1, 1.7, -2.3); a *= 0.5;
   }
   return s / n;
 }
@@ -100,8 +124,9 @@ vec4 diskEmit(vec3 pc, float rc, vec3 v, vec3 n, vec3 e1, float time) {
   float pa = fract(time / P), pb = fract(time / P + 0.5);
   float wa = 1.0 - abs(2.0 * pa - 1.0);
   float ta = phi - omega * pa * P - 2.3 * lr, tb = phi - omega * pb * P - 2.3 * lr + 1.7;
-  float na = fbm(vec3(cos(ta) * 2.2, sin(ta) * 2.2, lr * 13.0), 5);
-  float nb = fbm(vec3(cos(tb) * 2.2 + 9.0, sin(tb) * 2.2, lr * 13.0), 5);
+  float oct = mix(2.0, 5.0, uQ);
+  float na = fbmf(vec3(cos(ta) * 2.2, sin(ta) * 2.2, lr * 13.0), oct);
+  float nb = fbmf(vec3(cos(tb) * 2.2 + 9.0, sin(tb) * 2.2, lr * 13.0), oct);
   float turb = mix(nb, na, wa);
   float streak = 0.25 + 1.35 * pow(turb, 1.7);
   float edge = smoothstep(uDiskIn * 0.92, uDiskIn * 1.15, rc) * (1.0 - smoothstep(uDiskOut * 0.5, uDiskOut, rc));
@@ -140,9 +165,14 @@ vec3 traceHole(vec3 ro, vec3 rd, vec3 n, float time, out vec3 dirOut, out float 
   vec3 col = vec3(0);
   float r2 = dot(p, p);
   vec3 acc = -1.5 * h2 * p / (r2 * r2 * sqrt(r2));
+  // light: ~80 long steps; full: up to 260 short ones
+  int maxSteps = int(mix(80.0, 260.0, uQ));
+  bool escaped = false;
+  float stepK = mix(1.9, 1.0, uQ);
   for (int i = 0; i < 260; i++) {
+    if (i >= maxSteps) break;
     float r = sqrt(dot(p, p));
-    float dt = (r < 9.0 ? 0.045 : 0.09) * r;
+    float dt = (r < 9.0 ? 0.045 : 0.09) * r * stepK;
     float s0 = dot(p, n);
     vec3 p0 = p;
     v += 0.5 * acc * dt;
@@ -161,9 +191,12 @@ vec3 traceHole(vec3 ro, vec3 rd, vec3 n, float time, out vec3 dirOut, out float 
       }
     }
     if (r2 < 4.08) { trans = 0.0; break; }                         // fell in
-    if (r2 > (R0 + 2.0) * (R0 + 2.0) && dot(p, v) > 0.0) break;    // escaped
+    if (r2 > (R0 + 2.0) * (R0 + 2.0) && dot(p, v) > 0.0) { escaped = true; break; }
     if (trans < 0.004) break;
   }
+  // out of steps while still close in: on the light rungs these are the rays winding
+  // round the photon sphere, which (nearly) all end in the hole
+  if (!escaped && r2 < 64.0) trans = 0.0;
   dirOut = normalize(v);
   if (trans > 0.0) {
     // add the bending that happens outside the integration sphere (weak field, both
@@ -249,23 +282,25 @@ void main() {
     return gl;
   }
 
-  function compile(gl, type, src) {
-    const s = gl.createShader(type);
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-      const log = gl.getShaderInfoLog(s);
-      gl.deleteShader(s);
-      throw new Error("shader: " + log);
-    }
-    return s;
-  }
-  function program(gl, fs) {
+  // Shaders are compiled without blocking the page: with KHR_parallel_shader_compile
+  // the driver works in the background and we just check back every 50 ms.
+  function startProgram(gl, fs) {
     const p = gl.createProgram();
-    gl.attachShader(p, compile(gl, gl.VERTEX_SHADER, VS));
-    gl.attachShader(p, compile(gl, gl.FRAGMENT_SHADER, fs));
+    const shaders = [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]].map(([type, src]) => {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      gl.attachShader(p, sh);
+      return sh;
+    });
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error("link: " + gl.getProgramInfoLog(p));
+    return { p, shaders };
+  }
+  function finishProgram(gl, { p, shaders }) {
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      const bad = shaders.find((sh) => !gl.getShaderParameter(sh, gl.COMPILE_STATUS));
+      throw new Error(bad ? "shader: " + gl.getShaderInfoLog(bad) : "link: " + gl.getProgramInfoLog(p));
+    }
     const loc = {};
     const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < n; i++) {
@@ -273,6 +308,19 @@ void main() {
       loc[u.name.replace(/\[0\]$/, "")] = gl.getUniformLocation(p, u.name);
     }
     return { p, loc };
+  }
+  const program = (gl, fs) => finishProgram(gl, startProgram(gl, fs));
+  function programAsync(gl, fs) {
+    const h = startProgram(gl, fs);
+    const ext = gl.getExtension("KHR_parallel_shader_compile");
+    return new Promise((resolve, reject) => {
+      const poll = () => {
+        if (gl.isContextLost()) return reject(new Error("context lost"));
+        if (ext && !gl.getProgramParameter(h.p, ext.COMPLETION_STATUS_KHR)) return setTimeout(poll, 50);
+        try { resolve(finishProgram(gl, h)); } catch (e) { reject(e); }
+      };
+      setTimeout(poll, 0);
+    });
   }
 
   // tiling 64^3 value-noise texture (same on every machine: fixed seed)
@@ -310,24 +358,49 @@ void main() {
 
   /**
    * One real-time scene in one canvas.
-   *   new QGL.Scene({ canvas, fragment, uniforms(set, t, w, h), watch, post, maxScale, onFail })
+   *   const scene = await QGL.Scene.load({ canvas, fragment, uniforms(set, t, scene), watch, post, maxScale, onFail, onSlow })
    * fragment: GLSL body appended to the shared code; it writes HDR colour to `o`.
+   *
+   * Quality ladder. Every scene starts on the lightest rung (about a third of the
+   * resolution, few ray steps, few noise octaves), so it appears quickly on any machine.
+   * About twice a second, while the GPU keeps up, it climbs one rung; the top rung is full
+   * resolution with every step and octave. If frames start running late it steps back
+   * down and stays below that rung for a while before trying again. If even the lightest
+   * rung runs late for about two seconds, it stops and calls onSlow. Shaders read the
+   * level as uQ (0..1), eased every frame so detail fades in instead of popping.
+   * With EXT_disjoint_timer_query_webgl2 it climbs only when the GPU time per frame
+   * leaves headroom, not merely when the display rate holds.
    */
+  const RUNGS = 9;
   class Scene {
+    static async load(opts) {
+      const scene = new Scene(opts);
+      await scene.compile();
+      return scene;
+    }
+
     constructor(opts) {
-      this.o = Object.assign({ post: {}, maxScale: 2, minScale: 0.35, watch: opts.canvas, alpha: false }, opts);
+      this.o = Object.assign({ post: {}, maxScale: 2, watch: opts.canvas, alpha: false }, opts);
       const gl = (this.gl = create(this.o.canvas, { alpha: this.o.alpha }));
       if (!gl) throw new Error("WebGL2 unavailable");
       this.post = Object.assign({ exposure: 1.0, bloom: 0.6, vignette: 0.3, alpha: -1 }, this.o.post);
-      const head = "#version 300 es\n" + COMMON + (opts.hole ? HOLE : "") + "\nin vec2 vUv;\nout vec4 o;\n";
-      this.main = program(gl, head + opts.fragment);
       this.down = program(gl, POST_DOWN);
       this.up = program(gl, POST_UP);
       this.final = program(gl, POST_FINAL);
       this.noise = noiseTexture(gl);
+      this.timer = gl.getExtension("EXT_disjoint_timer_query_webgl2");
       gl.bindVertexArray(gl.createVertexArray());
-      this.scale = Math.min(this.o.maxScale, window.devicePixelRatio || 1) * (opts.startScale || 0.75);
       this.reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // reduced motion draws a single still frame, so it can afford the top rung
+      this.rung = this.reduce ? RUNGS - 1 : 0;
+      this.q = this.rung / (RUNGS - 1);
+      this.ceiling = RUNGS - 1;
+      this.ceilingUntil = 0;
+      this.settle = 1;
+      this.pinned = false;
+      this.slow = 0;
+      this.gpuMs = null;
+      this.frameNo = 0;
       this.visible = true;
       this.running = false;
       this.frames = [];
@@ -350,6 +423,16 @@ void main() {
       document.addEventListener("visibilitychange", () => !document.hidden && this.start());
     }
 
+    async compile() {
+      const head = "#version 300 es\n" + COMMON + (this.o.hole ? HOLE : "") + "\nin vec2 vUv;\nout vec4 o;\n";
+      this.main = await programAsync(this.gl, head + this.o.fragment);
+    }
+
+    get scale() {
+      const max = Math.min(this.o.maxScale, window.devicePixelRatio || 1);
+      return max * (0.32 + (0.68 * this.rung) / (RUNGS - 1));
+    }
+
     resize() {
       const c = this.o.canvas;
       const r = c.getBoundingClientRect();
@@ -368,37 +451,59 @@ void main() {
         this.mips.push(target(gl, mw, mh));
       }
       this.targets = [this.sceneT, ...this.mips];
-      if (this.reduce && this.ready) this.frame(performance.now());
+      if (this.reduce && this.main) this.frame(performance.now());
     }
 
-    // hold ~60 fps: drop resolution when frames run long, raise it when there's headroom
-    adapt(dt) {
-      if (dt <= 0 || dt > 250) return;
+    setRung(k) {
+      k = Math.max(0, Math.min(RUNGS - 1, k));
+      if (k === this.rung) return;
+      this.rung = k;
+      this.gpuMs = null;
+      this.settle = 1;          // the frames right after a change are noisy: skip them
+      this.resize();
+    }
+    /** Hold one rung (for testing); pin(null) lets it adapt again. */
+    pin(k) {
+      this.pinned = k != null;
+      if (this.pinned) { this.setRung(k); this.q = this.rung / (RUNGS - 1); }
+    }
+
+    adapt(dt, now) {
+      if (this.pinned) return;
+      if (dt <= 0 || dt > 250) { this.frames.length = 0; return; }   // tab switch, hitch
       this.frames.push(dt);
-      if (this.frames.length < 24) return;
+      if (this.frames.length < 30) return;
       const f = this.frames.sort((a, b) => a - b)[this.frames.length >> 1];
       this.frames.length = 0;
-      const max = Math.min(this.o.maxScale, window.devicePixelRatio || 1);
-      let s = this.scale;
-      if (f > 21) s *= f > 40 ? 0.75 : 0.88;
-      else if (f < 17.5) s *= 1.08;
-      s = Math.min(max, Math.max(this.o.minScale, s));
-      if (Math.abs(s - this.scale) > 0.01) {
-        this.scale = s;
-        this.resize();
+      const budget = 1000 / 60;   // a background doesn't need more than 60 fps
+      if (now > this.ceilingUntil) this.ceiling = RUNGS - 1;
+      if (f > budget * 1.45 && this.rung === 0) {
+        // late even on the lightest rung: this GPU can't carry the scene
+        if (++this.slow >= 4) { this.stop(); this.o.onSlow?.(f); }
+      } else if (f > budget * 1.45) {
+        // running late (the median ignores one-off hitches): step down, and don't come
+        // back to this rung for 15 s
+        this.ceiling = this.rung - 1;
+        this.ceilingUntil = now + 15000;
+        this.setRung(this.rung - (f > budget * 2.4 ? 2 : 1));
+      } else if (this.settle > 0) {
+        this.settle--;            // give a new rung one full window before climbing again
+      } else if (f < budget * 1.15 && this.rung < this.ceiling) {
+        const gpuOk = !this.timer || (this.gpuMs != null && this.gpuMs < budget * 0.62);
+        if (gpuOk) this.setRung(this.rung + 1);
       }
     }
 
     start() {
-      this.ready = true;
-      if (this.reduce) return this.frame(performance.now()); // one still frame
+      if (!this.main) return;
+      if (this.reduce) return this.frame(performance.now());   // one still frame
       if (this.running || document.hidden || !this.visible) return;
       this.running = true;
       this.last = 0;
       const loop = (now) => {
         if (!this.running) return;
         if (document.hidden || !this.visible) { this.running = false; return; }
-        if (this.last) this.adapt(now - this.last);
+        if (this.last) this.adapt(now - this.last, now);
         this.last = now;
         this.frame(now);
         this.raf = requestAnimationFrame(loop);
@@ -408,6 +513,22 @@ void main() {
     stop() {
       this.running = false;
       cancelAnimationFrame(this.raf);
+    }
+
+    // GPU time of the scene pass, measured every 10th frame when the driver allows it
+    timeBegin() {
+      const gl = this.gl, T = this.timer;
+      if (!T) return false;
+      if (this.query) {
+        if (!gl.getQueryParameter(this.query, gl.QUERY_RESULT_AVAILABLE)) return false;
+        if (!gl.getParameter(T.GPU_DISJOINT_EXT)) this.gpuMs = gl.getQueryParameter(this.query, gl.QUERY_RESULT) / 1e6;
+        gl.deleteQuery(this.query);
+        this.query = null;
+      }
+      if (this.frameNo % 10) return false;
+      this.query = gl.createQuery();
+      gl.beginQuery(T.TIME_ELAPSED_EXT, this.query);
+      return true;
     }
 
     frame(now) {
@@ -433,10 +554,15 @@ void main() {
         else gl.uniform4f(l, v[0], v[1], v[2], v[3]);
       };
       if (m.loc.uNoise) gl.uniform1i(m.loc.uNoise, 0);
+      this.q += (this.rung / (RUNGS - 1) - this.q) * 0.06;   // ease detail in and out
       set("uRes", this.w, this.h);
       set("uTime", t);
+      set("uQ", this.q);
       this.o.uniforms?.(set, t, this);
+      const timing = this.timeBegin();
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (timing) gl.endQuery(this.timer.TIME_ELAPSED_EXT);
+      this.frameNo++;
       // 2. bloom: down the chain, then back up (additive)
       gl.useProgram(this.down.p);
       gl.uniform1i(this.down.loc.uSrc, 0);
@@ -491,5 +617,5 @@ void main() {
     }
   }
 
-  window.QGL = { create, Scene, glsl: { COMMON, HOLE } };
+  window.QGL = { create, Scene, RUNGS, glsl: { COMMON, HOLE } };
 })();

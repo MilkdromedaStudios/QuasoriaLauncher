@@ -22,7 +22,6 @@ window.QUASORIA_LINKED = {
       from: "aerospace",
       owner: "milkdromedastudios",
       site: "Aerospace-Client",
-      art: "assets/aerospace/card.jpg",
     },
   ],
 };
