@@ -71,8 +71,8 @@
         </div>
       </section>
 
-      <!-- The Client War: Aerospace (a fork) vs Quasoria Client (the original 26.3 it came
-           from). Neutral ground: both sides get the same space, words and buttons, listed
+      <!-- The Client War: Aerospace Client (MilkdromedaStudios, on 26.3) vs Quasoria Client
+           (QuasoriaClient, on 26.2, played on its official site). Neutral ground: both sides get the same space, words and buttons, listed
            alphabetically. Art is painted by js/war.js -->
       <section class="war" id="war" aria-labelledby="warTitle">
         <div class="war-stage" id="warStage">
@@ -103,12 +103,12 @@
           <header class="war-head">
             <p class="eyebrow"><span class="war-dot" aria-hidden="true"></span>The Client War · neutral ground</p>
             <h2 id="warTitle"><span class="grad-gold">Aerospace</span> <span class="war-vs-word">vs</span> <span class="grad-violet">Quasoria</span></h2>
-            <p class="lede">A fork and the original it came from, both built on Eaglercraft 26.3. This launcher carries both sides and fights for neither. Play each one and pick your own.</p>
+            <p class="lede">Two separate clients from two separate makers: Aerospace by MilkdromedaStudios, on 26.3, and Quasoria by QuasoriaClient, on 26.2. This launcher carries both sides and fights for neither. Play each one and pick your own.</p>
           </header>
           <div class="war-vs" aria-hidden="true">VS</div>
           <div class="war-sides">
             <article class="war-side war-side-a" aria-labelledby="warNameA">
-              <p class="war-role mono">The fork</p>
+              <p class="war-role mono">By MilkdromedaStudios</p>
               <h3 id="warNameA">Aerospace Client</h3>
               <ul class="war-facts">
                 <li>Based on <b>26.3</b></li>
@@ -121,16 +121,16 @@
               </div>
             </article>
             <article class="war-side war-side-q" aria-labelledby="warNameQ">
-              <p class="war-role mono">The original</p>
+              <p class="war-role mono">By QuasoriaClient</p>
               <h3 id="warNameQ">Quasoria Client</h3>
               <ul class="war-facts">
-                <li>Eaglercraft <b>26.3</b></li>
-                <li>In the <b>Quasars</b> sector</li>
-                <li>Stored here · <b id="warSizeQ">68 MB</b></li>
+                <li>Based on <b>26.2</b></li>
+                <li>Fabric <b>.jar</b> &amp; Lua mods</li>
+                <li>From its <b>official</b> site</li>
               </ul>
               <div class="war-actions">
-                <a class="btn btn-primary btn-lg" href="play.html?id=modern-26.3">Launch Quasoria</a>
-                <a class="btn btn-ghost btn-lg" href="#b/modern-26.3">Details</a>
+                <a class="btn btn-primary btn-lg" href="https://quasoriaclient.github.io/Quasoria-Client/" target="_blank" rel="noopener">Play Quasoria ↗</a>
+                <a class="btn btn-ghost btn-lg" href="#b/quasoria-client-chromium">Details</a>
               </div>
             </article>
           </div>
@@ -244,14 +244,14 @@
 
           <dl class="facts">
             <div><dt class="mono small muted">RUNTIME</dt><dd><b id="sheetRuntime">JavaScript</b><small id="sheetRuntimeNote"></small></dd></div>
-            <div><dt class="mono small muted">SIZE</dt><dd><b id="sheetSize" class="mono">0 MB</b><small>Stored on this site</small></dd></div>
-            <div class="wide"><dt class="mono small muted">KEPT FROM</dt><dd><a id="sheetOrigin" target="_blank" rel="noopener"></a><small id="sheetRepo" class="mono"></small></dd></div>
+            <div><dt class="mono small muted">SIZE</dt><dd><b id="sheetSize" class="mono">0 MB</b><small id="sheetSizeNote">Stored on this site</small></dd></div>
+            <div class="wide"><dt class="mono small muted" id="sheetOriginLabel">KEPT FROM</dt><dd><a id="sheetOrigin" target="_blank" rel="noopener"></a><small id="sheetRepo" class="mono"></small></dd></div>
           </dl>
 
           <div class="sheet-actions">
             <a class="btn btn-primary btn-lg" id="sheetLaunch">
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>
-              Launch
+              <span id="sheetLaunchText">Launch</span>
             </a>
             <button type="button" class="btn btn-ghost btn-lg" id="copyBtn" title="Copy share link">Share</button>
           </div>

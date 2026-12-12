@@ -6,10 +6,14 @@
    worlds and settings are kept with everything else. Served locally, the launcher opens
    https://<owner>.github.io/<site>/ instead.
 
-   size is only shown in the UI (the live build can grow); rt is its runtime. */
+   size is only shown in the UI (the live build can grow); rt is its runtime.
+
+   An entry with url instead of site is played on its maker's own site (another github.io
+   origin): the launcher links straight to it and keeps nothing of it here. */
 window.QUASORIA_LINKED = {
   sources: [
     { id: "aerospace", name: "Aerospace Client", repo: "MilkdromedaStudios/Aerospace-Client", live: true },
+    { id: "quasoria", name: "Quasoria Client", repo: "QuasoriaClient/Quasoria-Client", live: true },
   ],
   entries: [
     {
@@ -22,6 +26,26 @@ window.QUASORIA_LINKED = {
       from: "aerospace",
       owner: "milkdromedastudios",
       site: "Aerospace-Client",
+    },
+    {
+      id: "quasoria-client-chromium",
+      title: "Quasoria Client (Chromium base)",
+      family: "client",
+      version: "26.2",
+      rt: "wasm",
+      size: 78209354,
+      from: "quasoria",
+      url: "https://quasoriaclient.github.io/Quasoria-Client/quasoria-chromium.html",
+    },
+    {
+      id: "quasoria-client-zeus",
+      title: "Quasoria Client (Zeus base)",
+      family: "client",
+      version: "26.2",
+      rt: "wasm",
+      size: 65455837,
+      from: "quasoria",
+      url: "https://quasoriaclient.github.io/Quasoria-Client/quasoria-zeus.html",
     },
   ],
 };
