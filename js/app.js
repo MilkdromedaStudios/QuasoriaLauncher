@@ -143,7 +143,7 @@
         <p class="card-sub">${esc(subtitle(e))}</p>
         <div class="card-foot">
           <span class="rts"><span class="rt rt-${e.rt}">${e.rt.toUpperCase()}</span></span>
-          <span class="sz mono" title="${e.site ? "Always the latest version, from its own site" : "Stored in this site"}">${e.site ? "LIVE" : S.fmtBytes(e.size)}</span>
+          <span class="sz mono" title="${e.site || e.url ? "Always the latest version, from its own site" : "Stored in this site"}">${e.site || e.url ? "LIVE" : S.fmtBytes(e.size)}</span>
         </div>
       </div>
       <button class="card-play" aria-label="Launch ${esc(e.title)}">
@@ -168,7 +168,7 @@
     $("#grid").replaceChildren(...list.slice(0, shown).map(card));
     updateMore();
     $("#empty").hidden = list.length > 0;
-    const kept = list.filter((e) => !e.site), live = list.length - kept.length;
+    const kept = list.filter((e) => !e.site && !e.url), live = list.length - kept.length;
     const total = kept.reduce((n, e) => n + e.size, 0);
     const parts = [`${list.length} build${list.length === 1 ? "" : "s"}`];
     if (kept.length) parts.push(`${S.fmtBytes(total)} stored`);
@@ -248,6 +248,13 @@
     origin.href = `https://github.com/${src?.repo || ""}`;
     $("#sheetRepo").textContent = src?.repo || "";
     $("#sheetLaunch").href = S.playUrl(e);
+    // a game on its maker's own site (url) opens there; live-linked and stored ones play here
+    const own = !!e.url;
+    if (own) { $("#sheetLaunch").target = "_blank"; $("#sheetLaunch").rel = "noopener"; }
+    else { $("#sheetLaunch").removeAttribute("target"); $("#sheetLaunch").removeAttribute("rel"); }
+    $("#sheetLaunchText").textContent = own ? "Play on the official site ↗" : "Launch";
+    $("#sheetSizeNote").textContent = own ? "Played on its maker's site" : e.site ? "Always the latest, from its own site" : "Stored on this site";
+    $("#sheetOriginLabel").textContent = e.site || own ? "MADE BY" : "KEPT FROM";
     if (!sheet.open) sheet.showModal();
     history.replaceState(null, "", `#b/${encodeURIComponent(e.id)}`);
   }

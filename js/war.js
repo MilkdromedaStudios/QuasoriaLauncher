@@ -1,6 +1,6 @@
 /*
- * The Client War (home page): Aerospace Client, a fork, vs Quasoria Client, the original
- * Eaglercraft 26.3 it came from (the Quasars sector). Neutral ground, so each side gets the
+ * The Client War (home page): Aerospace Client (MilkdromedaStudios, on 26.3) vs Quasoria
+ * Client (QuasoriaClient, on 26.2, played on its official site). Neutral ground, so each side gets the
  * same treatment: its own cosmic scene, painted with the card artist (js/thumbs.js) and
  * split by a diagonal seam where the two meet.
  *
@@ -21,9 +21,6 @@
     { canvas: document.getElementById("warArtQ"), object: "quasar", seed: "war-quasoria", hues: [[268, 90], [190, 95]], at: { center: [0.62, 0.36], size: 0.4, boost: 1.6 }, atStacked: { center: [0.72, 0.5], size: 0.3, boost: 1.6 } },
   ];
 
-  const q = S && S.byId.get("modern-26.3");
-  const size = document.getElementById("warSizeQ");
-  if (q && size) size.textContent = S.fmtBytes(q.size);
 
   let painted = "";
   function paint() {

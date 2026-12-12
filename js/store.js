@@ -37,6 +37,7 @@
   const deployed = window.QUASORIA_DEPLOYED === true && !!SHARDS;
   function buildUrl(e) {
     // linked games: the sibling Pages site (same origin) when deployed, its full URL locally
+    if (e.url) return e.url;
     if (e.site) return window.QUASORIA_DEPLOYED === true ? `../${e.site}/` : `https://${e.owner}.github.io/${e.site}/`;
     const n = deployed ? SHARDS.map[e.id] : 0;
     return n ? `../${SHARDS.sites[n]}/${e.path}` : e.path;
@@ -59,7 +60,8 @@
   const supportsJSPI = () => typeof WebAssembly === "object" && typeof WebAssembly.Suspending === "function";
   const wasmReady = () => supportsWasmGC() && supportsJSPI();
 
-  const playUrl = (e) => "play.html?id=" + encodeURIComponent(e.id);
+  // a game on its maker's own site is played there; everything else through play.html
+  const playUrl = (e) => e.url || "play.html?id=" + encodeURIComponent(e.id);
 
   function fmtBytes(b) {
     if (!b) return "";
